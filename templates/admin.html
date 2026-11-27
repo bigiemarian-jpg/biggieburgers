@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ADMIN — Biggie Burgers</title>
+  <link rel="icon" href="/assets/logo-negro.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0B0B0B;
+      --surface: #141414;
+      --yellow: #FFD400;
+      --white: #FFFFFF;
+      --danger: #FF3B30;
+      --font-title: 'Archivo Black', sans-serif;
+      --font-mono: 'VT323', monospace;
+      --font-body: 'Inter', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border-radius: 0 !important;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-body);
+      line-height: 1.4;
+      padding-bottom: 60px;
+    }
+
+    .topbar {
+      background: var(--yellow);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-bottom: 3px solid var(--white);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .topbar-title {
+      font-family: var(--font-title);
+      text-transform: uppercase;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .admin-nav {
+      background: var(--bg);
+      border-bottom: 3px solid var(--yellow);
+      padding: 8px 12px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      white-space: nowrap;
+      position: sticky;
+      top: 67px;
+      z-index: 55;
+      scrollbar-width: none;
+    }
+
+    .admin-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      min-height: 44px;
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      text-transform: uppercase;
+      border: 2px solid var(--white);
+      background: var(--surface);
+      color: var(--white);
+      cursor: pointer;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .tab-btn.active {
+      background: var(--yellow);
+      color: var(--bg);
+      border-color: var(--yellow);
+    }
+
+    .sec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #444;
+    }
+
+    .sec-pill-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      border: 2px solid var(--yellow);
+      background: var(--bg);
+      color: var(--yellow);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .sec-pill-btn.active {
+      background: var(--yellow);
+      color: var(--bg);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .sec-panel {
+      display: none;
+    }
+
+    .sec-panel.active {
+      display: block;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      border: 2px solid var(--bg);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .btn-dark {
+      background: var(--bg);
+      color: var(--yellow);
+      border-color: var(--bg);
+    }
+
+    .btn-yellow {
+      background: var(--yellow);
+      color: var(--bg);
+      border-color: var(--yellow);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--white);
+      border-color: var(--white);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    .alert-ok {
+      background: var(--yellow);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      padding: 10px 14px;
+      border: 3px solid var(--white);
+      margin-bottom: 18px;
+      font-weight: 700;
+    }
+
+    .alert-err {
+      background: var(--danger);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .status-banner {
+      border: 3px solid var(--white);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border: 2px solid var(--white);
+      display: inline-block;
+    }
+
+    .status-open {
+      background: var(--yellow);
+      color: var(--bg);
+      border-color: var(--yellow);
+    }
+
+    .status-closed {
+      background: var(--danger);
+      color: var(--white);
+      border-color: var(--danger);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--white);
+      padding: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      border-bottom: 2px solid var(--yellow);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-family: var(--font-title);
+      text-transform: uppercase;
+      font-size: 1.2rem;
+      color: var(--yellow);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .caja-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 680px) {
+      .caja-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .caja-kpi {
+      border: 2px solid var(--white);
+      background: var(--bg);
+      padding: 12px;
+    }
+
+    .caja-kpi--main {
+      border-color: var(--yellow);
+      background: var(--yellow);
+      color: var(--bg);
+    }
+
+    .caja-kpi-label {
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      text-transform: uppercase;
+    }
+
+    .caja-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .order-card {
+      border: 2px solid var(--white);
+      background: var(--bg);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .order-card.entregado {
+      border-color: #555;
+      opacity: 0.78;
+    }
+
+    .order-card.cancelado {
+      border-color: var(--danger);
+      opacity: 0.55;
+    }
+
+    .order-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px dashed #444;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+
+    .order-id {
+      font-family: var(--font-title);
+      font-size: 1.05rem;
+      color: var(--yellow);
+    }
+
+    .order-badge {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border: 2px solid var(--white);
+    }
+
+    .order-badge.pendiente {
+      background: var(--yellow);
+      color: var(--bg);
+      border-color: var(--yellow);
+    }
+
+    .order-badge.entregado {
+      background: var(--white);
+      color: var(--bg);
+    }
+
+    .order-badge.cancelado {
+      background: var(--danger);
+      color: var(--white);
+      border-color: var(--danger);
+    }
+
+    .order-items {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      white-space: pre-line;
+      margin-bottom: 10px;
+      color: var(--white);
+    }
+
+    .order-meta {
+      font-size: 0.9rem;
+      color: #DDD;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-bottom: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: var(--yellow);
+      text-transform: uppercase;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    input[type="password"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--white);
+      border: 2px solid var(--white);
+      padding: 10px 12px;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      min-height: 44px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--yellow);
+    }
+
+    input[type="file"] {
+      color: var(--white);
+      font-size: 0.9rem;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+    }
+
+    .checkbox-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--yellow);
+    }
+
+    .sec-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .sec-check-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      color: var(--white);
+      border: 1px solid #444;
+      padding: 4px 8px;
+    }
+
+    .sec-check-item input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--yellow);
+    }
+
+    .prod-box {
+      border: 2px solid #333;
+      background: var(--bg);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .prod-box.paused {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preview-canvas {
+      display: block;
+      width: 100%;
+      max-width: 300px;
+      height: auto;
+      border: 3px solid var(--yellow);
+      background: var(--bg);
+      margin: 12px 0;
+    }
+
+    .login-box {
+      max-width: 400px;
+      margin: 60px auto;
+    }
+
+    #print-ticket-zone {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: 58mm auto;
+        margin: 0mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#print-ticket-zone) {
+        display: none !important;
+      }
+      #print-ticket-zone {
+        display: block !important;
+        width: 48mm;
+        margin: 0 auto;
+        padding: 2mm 0 14mm 0;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: #000;
+        background: #fff;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+      }
+      #print-ticket-zone .center {
+        text-align: center;
+      }
+      #print-ticket-zone .logo-wrap {
+        text-align: center;
+        margin-bottom: 4px;
+      }
+      #print-ticket-zone .logo-wrap img {
+        max-width: 34mm;
+        max-height: 18mm;
+        object-fit: contain;
+        filter: grayscale(100%) contrast(200%);
+      }
+      #print-ticket-zone .brand-fallback {
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 1px;
+      }
+      #print-ticket-zone .tag-simple {
+        font-size: 11px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        margin: 3px 0 4px 0;
+      }
+      #print-ticket-zone .order-box-sm {
+        font-size: 14px;
+        font-weight: 900;
+        border: 2px solid #000;
+        background: #fff;
+        color: #000;
+        padding: 3px 4px;
+        margin: 4px 0 6px 0;
+      }
+      #print-ticket-zone .meta-line {
+        font-size: 12px;
+        margin-bottom: 3px;
+      }
+      #print-ticket-zone .sep {
+        border-top: 1px dashed #000;
+        margin: 6px 0;
+      }
+      #print-ticket-zone .items {
+        font-size: 13px;
+        font-weight: 900;
+        line-height: 1.35;
+      }
+      #print-ticket-zone .items-cliente {
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+      #print-ticket-zone .nota {
+        border: 1px solid #000;
+        padding: 4px;
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 900;
+      }
+      #print-ticket-zone .totales {
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      #print-ticket-zone .total-final {
+        font-size: 15px;
+        font-weight: 900;
+        border-top: 2px solid #000;
+        border-bottom: 2px solid #000;
+        padding: 3px 0;
+        margin-top: 4px;
+      }
+      #print-ticket-zone .footer-ticket {
+        font-size: 11px;
+        margin-top: 6px;
+        line-height: 1.3;
+      }
+    }
+  </style>
+</head>
+<body>
+
+{% if mode == "login" %}
+  <div class="container">
+    <div class="card login-box">
+      <div class="card-header">
+        <h1 class="card-title">BIGGIE BURGERS // ADMIN</h1>
+      </div>
+      {% if error %}
+        <div class="alert-err">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/admin/login">
+        <div class="field">
+          <label for="password">CONTRASEÑA</label>
+          <input type="password" id="password" name="password" required autofocus>
+        </div>
+        <button type="submit" class="btn btn-yellow" style="width: 100%;">ENTRAR AL PANEL</button>
+      </form>
+    </div>
+  </div>
+
+{% else %}
+
+  <header class="topbar">
+    <div class="topbar-title">BIGGIE ADMIN</div>
+    <div class="topbar-actions">
+      <a href="/" target="_blank" class="btn btn-dark">VER MENÚ</a>
+      <a href="/admin/logout" class="btn btn-dark">SALIR</a>
+    </div>
+  </header>
+
+  <nav class="admin-nav" aria-label="Secciones del panel administrador">
+    <button type="button" class="tab-btn active" data-tab="tab-pedidos" onclick="switchTab('tab-pedidos')">PEDIDOS / CAJA ({{ caja.cantidad }})</button>
+    <button type="button" class="tab-btn" data-tab="tab-carta" onclick="switchTab('tab-carta')">CARTA / PLATOS</button>
+    <button type="button" class="tab-btn" data-tab="tab-nuevo" onclick="switchTab('tab-nuevo')">+ NUEVO PLATO</button>
+    <button type="button" class="tab-btn" data-tab="tab-adicionales" onclick="switchTab('tab-adicionales')">ADICIONALES</button>
+    <button type="button" class="tab-btn" data-tab="tab-qr" onclick="switchTab('tab-qr')">QR / MARKETING</button>
+    <button type="button" class="tab-btn" data-tab="tab-zonas" onclick="switchTab('tab-zonas')">ZONAS DELIVERY</button>
+    <button type="button" class="tab-btn" data-tab="tab-secciones" onclick="switchTab('tab-secciones')">SECCIONES</button>
+    <button type="button" class="tab-btn" data-tab="tab-config" onclick="switchTab('tab-config')">CONFIG / FOTOS</button>
+  </nav>
+
+  <main class="container">
+    {% if ok %}
+      <div class="alert-ok">{{ ok }}</div>
+    {% endif %}
+
+    <section class="status-banner">
+      <div>
+        <div style="font-family: var(--font-mono); font-size: 1.1rem; margin-bottom: 4px;">ESTADO DEL LOCAL:</div>
+        {% if cfg.cocina_abierta == "1" %}
+          <span class="status-pill status-open">COCINA ABIERTA</span>
+        {% else %}
+          <span class="status-pill status-closed">COCINA CERRADA</span>
+        {% endif %}
+      </div>
+      <form method="post" action="/admin/toggle-cocina">
+        {% if cfg.cocina_abierta == "1" %}
+          <button type="submit" class="btn btn-danger">CERRAR COCINA</button>
+        {% else %}
+          <button type="submit" class="btn btn-yellow">ABRIR COCINA</button>
+        {% endif %}
+      </form>
+    </section>
+
+    <div id="tab-pedidos" class="tab-panel active">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">PEDIDOS Y CAJA</h2>
+          <form method="get" action="/admin" style="display: flex; gap: 8px; align-items: center;">
+            <input type="date" name="fecha" value="{{ fecha_filtro if fecha_filtro != 'TODOS' else '' }}" style="width: auto;">
+            <button type="submit" class="btn btn-yellow">FILTRAR</button>
+            <a href="/admin?fecha=TODOS" class="btn btn-outline">TODOS</a>
+          </form>
+        </div>
+
+        <div class="caja-grid">
+          <div class="caja-kpi caja-kpi--main">
+            <div class="caja-kpi-label">TOTAL CAJA</div>
+            <div class="caja-kpi-val">${{ "{:,}".format(caja.total).replace(",", ".") }}</div>
+          </div>
+          <div class="caja-kpi">
+            <div class="caja-kpi-label">PEDIDOS VÁLIDOS</div>
+            <div class="caja-kpi-val">{{ caja.cantidad }}</div>
+          </div>
+          <div class="caja-kpi">
+            <div class="caja-kpi-label">EFECTIVO</div>
+            <div class="caja-kpi-val">${{ "{:,}".format(caja.efectivo).replace(",", ".") }}</div>
+          </div>
+          <div class="caja-kpi">
+            <div class="caja-kpi-label">TRANSFERENCIA</div>
+            <div class="caja-kpi-val">${{ "{:,}".format(caja.transferencia).replace(",", ".") }}</div>
+          </div>
+        </div>
+
+        {% if pedidos|length == 0 %}
+          <p style="font-family: var(--font-mono); font-size: 1.25rem;">NO HAY PEDIDOS REGISTRADOS PARA ESTA FECHA.</p>
+        {% endif %}
+
+        {% for ped in pedidos %}
+        <article class="order-card {{ ped.estado|lower }}"
+                 id="ped-card-{{ ped.id }}"
+                 data-id="{{ ped.id }}"
+                 data-fecha="{{ ped.fecha }}"
+                 data-hora="{{ ped.hora }}"
+                 data-cliente="{{ ped.cliente }}"
+                 data-modalidad="{{ ped.modalidad }}"
+                 data-zona="{{ ped.zona }}"
+                 data-direccion="{{ ped.direccion }}"
+                 data-pago="{{ ped.pago }}"
+                 data-aclaraciones="{{ ped.aclaraciones }}"
+                 data-envio="{{ ped.envio }}"
+                 data-total="{{ ped.total }}">
+          <div class="order-top">
+            <div>
+              <span class="order-id">PEDIDO #{{ ped.id }}</span>
+              <span style="font-family: var(--font-mono); font-size: 1.15rem; margin-left: 8px;">{{ ped.fecha }} · {{ ped.hora }} HS</span>
+            </div>
+            <span class="order-badge {{ ped.estado|lower }}">{{ ped.estado }}</span>
+          </div>
+
+          <div class="order-items" id="ped-det-{{ ped.id }}">{{ ped.detalle }}</div>
+
+          <div class="order-meta">
+            <div><strong>CLIENTE:</strong> {{ ped.cliente }}</div>
+            <div><strong>MODALIDAD:</strong> {{ ped.modalidad }}{% if ped.zona %} ({{ ped.zona }}){% endif %}</div>
+            {% if ped.direccion %}
+              <div><strong>DIRECCIÓN:</strong> {{ ped.direccion }}</div>
+            {% endif %}
+            <div><strong>PAGO:</strong> {{ ped.pago }} &middot; <strong>TOTAL:</strong> ${{ "{:,}".format(ped.total).replace(",", ".") }} (Envío: ${{ "{:,}".format(ped.envio).replace(",", ".") }})</div>
+            {% if ped.aclaraciones %}
+              <div style="color: var(--yellow);"><strong>NOTA:</strong> {{ ped.aclaraciones }}</div>
+            {% endif %}
+          </div>
+
+          <div class="row-actions">
+            <button type="button" class="btn btn-outline" onclick="printComanda('{{ ped.id }}')">COMANDA COCINA</button>
+            <button type="button" class="btn btn-outline" onclick="printTicketCliente('{{ ped.id }}')">TICKET CLIENTE</button>
+
+            {% if ped.estado != "ENTREGADO" %}
+            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+              <input type="hidden" name="estado" value="ENTREGADO">
+              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+              <button type="submit" class="btn btn-yellow">MARCAR ENTREGADO</button>
+            </form>
+            {% endif %}
+
+            {% if ped.estado != "PENDIENTE" %}
+            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+              <input type="hidden" name="estado" value="PENDIENTE">
+              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+              <button type="submit" class="btn btn-outline">PASAR A PENDIENTE</button>
+            </form>
+            {% endif %}
+
+            {% if ped.estado != "CANCELADO" %}
+            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+              <input type="hidden" name="estado" value="CANCELADO">
+              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+              <button type="submit" class="btn btn-danger">CANCELAR</button>
+            </form>
+            {% endif %}
+
+            <form method="post" action="/admin/pedidos/{{ ped.id }}/eliminar" onsubmit="return confirm('¿Borrar definitivamente el Pedido #{{ ped.id }}?');">
+              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+              <button type="submit" class="btn btn-danger">BORRAR</button>
+            </form>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+    </div>
+
+    <div id="tab-carta" class="tab-panel">
+      <div class="sec-pills" aria-label="Elegir categoría de la carta">
+        {% for s in secciones %}
+          <button type="button"
+                  class="sec-pill-btn {% if loop.first %}active{% endif %}"
+                  data-sec="sec-view-{{ s.id }}"
+                  onclick="switchSection('sec-view-{{ s.id }}')">
+            {{ s.titulo }} ({{ s.productos|length }})
+          </button>
+        {% endfor %}
+      </div>
+
+      {% for s in secciones %}
+      <section id="sec-view-{{ s.id }}" class="card sec-panel {% if loop.first %}active{% endif %}">
+        <div class="card-header">
+          <h2 class="card-title">{{ s.titulo }}</h2>
+          <span style="font-family: var(--font-mono); font-size: 1.15rem;">{{ s.productos|length }} ÍTEMS</span>
+        </div>
+
+        {% if s.productos|length == 0 %}
+          <p style="font-family: var(--font-mono); font-size: 1.25rem; margin-bottom: 12px;">NO HAY PLATOS EN ESTA SECCIÓN TODAVÍA.</p>
+          <button type="button" class="btn btn-yellow" onclick="switchTab('tab-nuevo')">+ AGREGAR EL PRIMERO</button>
+        {% endif %}
+
+        {% for p in s.productos %}
+        <div class="prod-box {% if p.activo == 0 %}paused{% endif %}">
+          <form method="post" action="/admin/productos/{{ p.id }}/editar">
+            <div class="grid-2">
+              <div class="field">
+                <label>NOMBRE</label>
+                <input type="text" name="nombre" value="{{ p.nombre }}" required>
+              </div>
+              <div class="field">
+                <label>PRECIO</label>
+                <input type="text" name="precio" value="{{ p.precio }}" required>
+              </div>
+              <div class="field">
+                <label>SECCIÓN</label>
+                <select name="seccion_id">
+                  {% for opt in secciones %}
+                    <option value="{{ opt.id }}" {% if opt.id == s.id %}selected{% endif %}>{{ opt.titulo }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label>STICKER / ORDEN</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="text" name="sticker" value="{{ p.sticker }}" placeholder="Sticker">
+                  <input type="number" name="orden" value="{{ p.orden }}" style="width: 80px;">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>INGREDIENTES</label>
+              <input type="text" name="descripcion" value="{{ p.descripcion }}" required>
+            </div>
+            <div class="checkbox-row">
+              <input type="checkbox" id="act-{{ p.id }}" name="activo" value="1" {% if p.activo == 1 %}checked{% endif %}>
+              <label for="act-{{ p.id }}" style="color: var(--white);">DISPONIBLE EN EL MENÚ (DESTILDAR SI NO HAY STOCK)</label>
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-yellow">GUARDAR CAMBIOS</button>
+            </div>
+          </form>
+          <form method="post" action="/admin/productos/{{ p.id }}/eliminar" style="margin-top: 8px;" onsubmit="return confirm('¿Borrar {{ p.nombre }}?');">
+            <button type="submit" class="btn btn-danger">ELIMINAR PLATO</button>
+          </form>
+        </div>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+
+    <div id="tab-nuevo" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">+ NUEVA BURGER / ÍTEM</h2>
+        </div>
+        <form method="post" action="/admin/productos/nuevo">
+          <div class="grid-2">
+            <div class="field">
+              <label>SECCIÓN</label>
+              <select name="seccion_id" required>
+                {% for s in secciones %}
+                  <option value="{{ s.id }}">{{ s.titulo }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label>NOMBRE DEL PLATO</label>
+              <input type="text" name="nombre" placeholder="Ej: Tasty Biggie" required>
+            </div>
+            <div class="field">
+              <label>PRECIO (FORMATO $6.490)</label>
+              <input type="text" name="precio" placeholder="$7.500" required>
+            </div>
+            <div class="field">
+              <label>STICKER OPCIONAL (EJ: NUEVA, PICA)</label>
+              <input type="text" name="sticker" placeholder="Dejar vacío si no lleva">
+            </div>
+          </div>
+          <div class="field">
+            <label>INGREDIENTES / DESCRIPCIÓN</label>
+            <input type="text" name="descripcion" placeholder="Doble smash, cheddar, panceta..." required>
+          </div>
+          <button type="submit" class="btn btn-yellow">AGREGAR AL MENÚ</button>
+        </form>
+      </section>
+    </div>
+
+    <div id="tab-adicionales" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">+ NUEVO ADICIONAL / OPCIÓN</h2>
+        </div>
+        <form method="post" action="/admin/adicionales/nuevo">
+          <div class="grid-2">
+            <div class="field">
+              <label>NOMBRE (EJ: MEDALLÓN EXTRA / SIN CEBOLLA)</label>
+              <input type="text" name="nombre" placeholder="Ej: Huevo a la plancha" required>
+            </div>
+            <div class="field">
+              <label>TIPO</label>
+              <select name="tipo">
+                <option value="EXTRA">SUMAR EXTRA (+$)</option>
+                <option value="QUITAR">QUITAR INGREDIENTE ($0)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>PRECIO EXTRA (0 SI ES QUITAR)</label>
+              <input type="number" name="precio" value="0" required>
+            </div>
+            <div class="field">
+              <label>ORDEN</label>
+              <input type="number" name="orden" value="10">
+            </div>
+          </div>
+          <div class="field">
+            <label>MOSTRAR EN LAS SECCIONES:</label>
+            <div class="sec-checks">
+              {% for s in secciones %}
+                <label class="sec-check-item">
+                  <input type="checkbox" name="secciones_ids" value="{{ s.id }}" {% if s.slug in ['novedades', 'clasicos', 'terror'] %}checked{% endif %}>
+                  {{ s.titulo }}
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+          <button type="submit" class="btn btn-yellow">AGREGAR ADICIONAL</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">ADICIONALES CONFIGURADOS ({{ adicionales|length }})</h2>
+        </div>
+
+        {% for a in adicionales %}
+        <div class="prod-box {% if a.activo == 0 %}paused{% endif %}">
+          <form method="post" action="/admin/adicionales/{{ a.id }}/editar">
+            <div class="grid-2">
+              <div class="field">
+                <label>NOMBRE</label>
+                <input type="text" name="nombre" value="{{ a.nombre }}" required>
+              </div>
+              <div class="field">
+                <label>TIPO</label>
+                <select name="tipo">
+                  <option value="EXTRA" {% if a.tipo == "EXTRA" %}selected{% endif %}>SUMAR EXTRA (+$)</option>
+                  <option value="QUITAR" {% if a.tipo == "QUITAR" %}selected{% endif %}>QUITAR INGREDIENTE ($0)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>PRECIO ($)</label>
+                <input type="number" name="precio" value="{{ a.precio }}" required>
+              </div>
+              <div class="field">
+                <label>ORDEN</label>
+                <input type="number" name="orden" value="{{ a.orden }}">
+              </div>
+            </div>
+            <div class="field">
+              <label>SECCIONES DONDE APARECE:</label>
+              <div class="sec-checks">
+                {% for s in secciones %}
+                  <label class="sec-check-item">
+                    <input type="checkbox" name="secciones_ids" value="{{ s.id }}" {% if s.id in a.sec_ids_list %}checked{% endif %}>
+                    {{ s.titulo }}
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="checkbox-row">
+              <input type="checkbox" id="ad-act-{{ a.id }}" name="activo" value="1" {% if a.activo == 1 %}checked{% endif %}>
+              <label for="ad-act-{{ a.id }}" style="color: var(--white);">ACTIVO EN EL MENÚ</label>
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-yellow">GUARDAR</button>
+            </div>
+          </form>
+          <form method="post" action="/admin/adicionales/{{ a.id }}/eliminar" style="margin-top: 8px;" onsubmit="return confirm('¿Borrar adicional {{ a.nombre }}?');">
+            <button type="submit" class="btn btn-danger">ELIMINAR</button>
+          </form>
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    <div id="tab-qr" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">CARTEL QR PARA MOSTRADOR / VOLANTES</h2>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label for="qr-url-input">LINK DEL MENÚ DIGITAL</label>
+              <input type="text" id="qr-url-input" placeholder="https://tuusuario.pythonanywhere.com" oninput="renderQrPoster()">
+            </div>
+            <div class="field">
+              <label for="qr-title-input">TÍTULO DEL CARTEL</label>
+              <input type="text" id="qr-title-input" value="ESCANEÁ EL MENÚ" oninput="renderQrPoster()">
+            </div>
+            <div class="field">
+              <label for="qr-sub-input">BAJADA / LLAMADO</label>
+              <input type="text" id="qr-sub-input" value="PEDÍ DIRECTO SIN DEMORAS · {{ cfg.ticket_zona }}" oninput="renderQrPoster()">
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-yellow" onclick="downloadCanvas('qr-poster-canvas', 'cartel-qr-biggie.png')">DESCARGAR CARTEL QR (PNG)</button>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <canvas id="qr-poster-canvas" width="900" height="1200" class="preview-canvas"></canvas>
+            <div id="qr-hidden-box" style="display: none;"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">PLACA PROMO PARA HISTORIAS IG / ESTADOS WSP (1080x1920)</h2>
+        </div>
+        <div class="grid-2">
+          <div>
+            <div class="field">
+              <label for="story-prod-select">ELEGIR PLATO DE LA CARTA</label>
+              <select id="story-prod-select" onchange="fillStoryFromProduct()">
+                {% for prod in todos_productos %}
+                  <option value="{{ loop.index0 }}">{{ prod.seccion }} — {{ prod.nombre }} ({{ prod.precio }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="story-badge">STICKER SUPERIOR</label>
+              <input type="text" id="story-badge" value="HOY SALE PLANCHA" oninput="renderStoryCanvas()">
+            </div>
+            <div class="field">
+              <label for="story-name">TÍTULO PRINCIPAL</label>
+              <input type="text" id="story-name" oninput="renderStoryCanvas()">
+            </div>
+            <div class="field">
+              <label for="story-desc">INGREDIENTES / BAJADA</label>
+              <textarea id="story-desc" rows="3" oninput="renderStoryCanvas()"></textarea>
+            </div>
+            <div class="field">
+              <label for="story-price">PRECIO DESTACADO</label>
+              <input type="text" id="story-price" oninput="renderStoryCanvas()">
+            </div>
+            <div class="field">
+              <label for="story-bg-select">FOTO DE FONDO</label>
+              <select id="story-bg-select" onchange="renderStoryCanvas()">
+                <option value="{{ cfg.hero_img }}">Foto Principal (Hero)</option>
+                <option value="{{ cfg.cocina_img }}">Foto Plancha / Cocina</option>
+                {% for s in secciones %}
+                  {% if s.banner_img %}
+                    <option value="{{ s.banner_img }}">Banner {{ s.titulo }}</option>
+                  {% endif %}
+                {% endfor %}
+              </select>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-yellow" onclick="downloadCanvas('story-canvas', 'historia-biggie.png')">DESCARGAR HISTORIA (1080x1920)</button>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <canvas id="story-canvas" width="1080" height="1920" class="preview-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="tab-zonas" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">ZONAS DE DELIVERY Y COSTO DE ENVÍO</h2>
+        </div>
+        <form method="post" action="/admin/zonas/nueva" style="margin-bottom: 18px; border-bottom: 1px solid #333; padding-bottom: 14px;">
+          <div class="grid-2">
+            <div class="field">
+              <label>BARRIO / ZONA</label>
+              <input type="text" name="nombre" placeholder="Ej: Rafael Castillo Centro" required>
+            </div>
+            <div class="field">
+              <label>COSTO ENVÍO (SOLO NÚMEROS, EJ: 1500)</label>
+              <input type="number" name="costo" placeholder="1500" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-yellow">+ SUMAR ZONA</button>
+        </form>
+
+        {% for z in zonas %}
+        <div class="prod-box">
+          <form method="post" action="/admin/zonas/{{ z.id }}/editar">
+            <div class="grid-2">
+              <div class="field">
+                <label>ZONA</label>
+                <input type="text" name="nombre" value="{{ z.nombre }}" required>
+              </div>
+              <div class="field">
+                <label>COSTO ($) / ORDEN</label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="number" name="costo" value="{{ z.costo }}" required>
+                  <input type="number" name="orden" value="{{ z.orden }}" style="width: 80px;">
+                </div>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-outline">GUARDAR ZONA</button>
+            </div>
+          </form>
+          <form method="post" action="/admin/zonas/{{ z.id }}/eliminar" style="margin-top: 8px;" onsubmit="return confirm('¿Borrar zona {{ z.nombre }}?');">
+            <button type="submit" class="btn btn-danger">ELIMINAR</button>
+          </form>
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+
+    <div id="tab-secciones" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">+ CREAR NUEVA SECCIÓN</h2>
+        </div>
+        <form method="post" action="/admin/secciones/nueva" enctype="multipart/form-data">
+          <div class="grid-2">
+            <div class="field">
+              <label>NOMBRE DE SECCIÓN</label>
+              <input type="text" name="titulo" placeholder="COMBOS" required>
+            </div>
+            <div class="field">
+              <label>ORDEN DE APARICIÓN</label>
+              <input type="number" name="orden" value="6">
+            </div>
+            <div class="field">
+              <label>FOTO BANNER OPCIONAL</label>
+              <input type="file" name="banner_file" accept="image/*,.heic">
+            </div>
+            <div class="field">
+              <label>ENCUADRE (OBJECT-POSITION)</label>
+              <input type="text" name="banner_pos" value="50% 50%">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-yellow">CREAR SECCIÓN</button>
+        </form>
+      </section>
+
+      {% for s in secciones %}
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">EDITAR SECCIÓN: {{ s.titulo }}</h2>
+          <form method="post" action="/admin/secciones/{{ s.id }}/eliminar" onsubmit="return confirm('¿Eliminar toda la sección {{ s.titulo }} y sus platos?');">
+            <button type="submit" class="btn btn-danger">BORRAR</button>
+          </form>
+        </div>
+        <form method="post" action="/admin/secciones/{{ s.id }}/editar" enctype="multipart/form-data">
+          <div class="grid-2">
+            <div class="field">
+              <label>TÍTULO SECCIÓN</label>
+              <input type="text" name="titulo" value="{{ s.titulo }}" required>
+            </div>
+            <div class="field">
+              <label>ORDEN</label>
+              <input type="number" name="orden" value="{{ s.orden }}">
+            </div>
+            <div class="field">
+              <label>FOTO BANNER A SANGRE (OPCIONAL)</label>
+              <input type="file" name="banner_file" accept="image/*,.heic">
+            </div>
+            <div class="field">
+              <label>ENCUADRE BANNER (OBJECT-POSITION)</label>
+              <input type="text" name="banner_pos" value="{{ s.banner_pos }}">
+            </div>
+          </div>
+          {% if s.banner_img %}
+          <div class="checkbox-row">
+            <input type="checkbox" id="qb-{{ s.id }}" name="quitar_banner" value="1">
+            <label for="qb-{{ s.id }}" style="color: var(--white);">Quitar foto banner actual ({{ s.banner_img }})</label>
+          </div>
+          {% endif %}
+          <button type="submit" class="btn btn-outline">GUARDAR SECCIÓN</button>
+        </form>
+      </section>
+      {% endfor %}
+    </div>
+
+    <div id="tab-config" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">WHATSAPP, REDES, HORARIOS Y FOTOS</h2>
+        </div>
+        <form method="post" action="/admin/config" enctype="multipart/form-data">
+          <div class="grid-2">
+            <div class="field">
+              <label>WHATSAPP (NÚMERO CON CARACTERÍSTICA)</label>
+              <input type="text" name="whatsapp_numero" value="{{ cfg.whatsapp_numero }}" placeholder="Ej: 11 3860-2802">
+            </div>
+            <div class="field">
+              <label>MENSAJE PREARMADO WHATSAPP</label>
+              <input type="text" name="whatsapp_mensaje" value="{{ cfg.whatsapp_mensaje }}" placeholder="Hola Biggie Burgers, quiero hacer un pedido:">
+            </div>
+            <div class="field">
+              <label>INSTAGRAM (@USUARIO)</label>
+              <input type="text" name="instagram_usuario" value="{{ cfg.instagram_usuario }}" placeholder="@biggieburgers">
+            </div>
+            <div class="field">
+              <label>TIKTOK (@USUARIO OPCIONAL)</label>
+              <input type="text" name="tiktok_usuario" value="{{ cfg.tiktok_usuario }}" placeholder="@biggieburgers">
+            </div>
+            <div class="field">
+              <label>DIRECCIÓN DEL LOCAL</label>
+              <input type="text" name="direccion_texto" value="{{ cfg.direccion_texto }}" placeholder="Calle y altura, Rafael Castillo">
+            </div>
+            <div class="field">
+              <label>LINK GOOGLE MAPS (OPCIONAL)</label>
+              <input type="text" name="direccion_url" value="{{ cfg.direccion_url }}" placeholder="https://maps.google.com/...">
+            </div>
+            <div class="field">
+              <label>TÍTULO HERO</label>
+              <input type="text" name="hero_titulo" value="{{ cfg.hero_titulo }}">
+            </div>
+            <div class="field">
+              <label>HORARIO HERO (CUANDO ESTÁ ABIERTO)</label>
+              <input type="text" name="hero_horario" value="{{ cfg.hero_horario }}">
+            </div>
+            <div class="field">
+              <label>CARTEL CUANDO ESTÁ CERRADO</label>
+              <input type="text" name="texto_cerrado" value="{{ cfg.texto_cerrado }}">
+            </div>
+            <div class="field">
+              <label>TEXTO MARQUESINA</label>
+              <input type="text" name="marquee_texto" value="{{ cfg.marquee_texto }}">
+            </div>
+            <div class="field">
+              <label>ZONA EN TICKET</label>
+              <input type="text" name="ticket_zona" value="{{ cfg.ticket_zona }}">
+            </div>
+            <div class="field">
+              <label>APERTURA PLANCHA (TICKET)</label>
+              <input type="text" name="ticket_apertura" value="{{ cfg.ticket_apertura }}">
+            </div>
+            <div class="field">
+              <label>CIERRE COCINA (TICKET)</label>
+              <input type="text" name="ticket_cierre" value="{{ cfg.ticket_cierre }}">
+            </div>
+            <div class="field">
+              <label>MODALIDAD (TICKET)</label>
+              <input type="text" name="ticket_modalidad" value="{{ cfg.ticket_modalidad }}">
+            </div>
+            <div class="field">
+              <label>SELLO DEL TICKET</label>
+              <input type="text" name="ticket_sello" value="{{ cfg.ticket_sello }}">
+            </div>
+            <div class="field">
+              <label>SELLO AGENCIA PIE DE PÁGINA</label>
+              <input type="text" name="agencia_texto" value="{{ cfg.agencia_texto }}">
+            </div>
+            <div class="field">
+              <label>LINK AGENCIA PIE DE PÁGINA</label>
+              <input type="text" name="agencia_url" value="{{ cfg.agencia_url }}">
+            </div>
+          </div>
+
+          <hr style="border: 1px solid #333; margin: 16px 0;">
+
+          <div class="grid-2">
+            <div class="field">
+              <label>CAMBIAR FOTO HERO (JPG O HEIC)</label>
+              <input type="file" name="hero_file" accept="image/*,.heic">
+            </div>
+            <div class="field">
+              <label>ENCUADRE HERO</label>
+              <input type="text" name="hero_pos" value="{{ cfg.hero_pos }}">
+            </div>
+            <div class="field">
+              <label>CAMBIAR FOTO COCINA / PIE</label>
+              <input type="file" name="cocina_file" accept="image/*,.heic">
+            </div>
+            <div class="field">
+              <label>ENCUADRE COCINA / PIE</label>
+              <input type="text" name="cocina_pos" value="{{ cfg.cocina_pos }}">
+            </div>
+            <div class="field">
+              <label>SUBIR LOGO-NEGRO.PNG</label>
+              <input type="file" name="logo_negro_file" accept="image/png">
+            </div>
+            <div class="field">
+              <label>SUBIR LOGO-BLANCO.PNG</label>
+              <input type="file" name="logo_blanco_file" accept="image/png">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-yellow" style="margin-top: 10px;">GUARDAR CONFIGURACIÓN</button>
+        </form>
+      </section>
+    </div>
+
+  </main>
+
+  <div id="print-ticket-zone" aria-hidden="true"></div>
+
+  <script>
+    const PRODUCTOS_LIST = {{ todos_productos | tojson }};
+    const WSP_DISPLAY = "{{ cfg.whatsapp_numero }}";
+    const IG_DISPLAY = "{{ cfg.instagram_usuario }}";
+    const LOGO_TICKET_URL = "{{ cfg.logo_negro or 'assets/logo-negro.png' }}";
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+      const target = document.getElementById(tabId);
+      const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (target && btn) {
+        target.classList.add('active');
+        btn.classList.add('active');
+        localStorage.setItem('biggie_admin_tab', tabId);
+        if (tabId === 'tab-qr') {
+          renderQrPoster();
+          renderStoryCanvas();
+        }
+      }
+    }
+
+    function switchSection(secId) {
+      document.querySelectorAll('.sec-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.sec-pill-btn').forEach(b => b.classList.remove('active'));
+
+      const target = document.getElementById(secId);
+      const btn = document.querySelector(`.sec-pill-btn[data-sec="${secId}"]`);
+      if (target && btn) {
+        target.classList.add('active');
+        btn.classList.add('active');
+        localStorage.setItem('biggie_admin_sec', secId);
+      }
+    }
+
+    function abrirVentanaImpresion(titulo, bodyHtml) {
+      const zone = document.getElementById('print-ticket-zone');
+      if (!zone) return;
+
+      const tituloOriginal = document.title;
+      document.title = titulo;
+
+      zone.innerHTML = `
+        <div class="logo-wrap">
+          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
+        </div>
+        ${bodyHtml}
+        <div class="center" style="margin-top: 10px;">.</div>
+      `;
+
+      setTimeout(() => {
+        window.print();
+        document.title = tituloOriginal;
+      }, 150);
+    }
+
+    // 1. COMANDA DE COCINA (CUADRO CHICO EN BLANCO CON BORDE NEGRO)
+    function printComanda(id) {
+      const card = document.getElementById('ped-card-' + id);
+      const detEl = document.getElementById('ped-det-' + id);
+      if (!card || !detEl) return;
+
+      const d = card.dataset;
+      const detalleHtml = detEl.textContent
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/\n/g, '<br><br>');
+
+      const html = `
+        <div class="center tag-simple">COMANDA COCINA</div>
+        <div class="center order-box-sm">ORDEN #${d.id} · ${d.hora} HS</div>
+        <div class="meta-line"><strong>CLIENTE:</strong> ${d.cliente}</div>
+        <div class="meta-line"><strong>ENTREGA:</strong> ${d.modalidad}${d.zona ? ' (' + d.zona + ')' : ''}</div>
+        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${d.direccion}</div>` : ''}
+        <div class="sep"></div>
+        <div class="items">${detalleHtml}</div>
+        ${d.aclaraciones ? `<div class="nota">NOTA: ${d.aclaraciones}</div>` : ''}
+      `;
+
+      abrirVentanaImpresion(`COMANDA #${d.id} - BIGGIE BURGERS`, html);
+    }
+
+    // 2. TICKET CLIENTE (CUADRO CHICO EN BLANCO CON BORDE NEGRO)
+    function printTicketCliente(id) {
+      const card = document.getElementById('ped-card-' + id);
+      const detEl = document.getElementById('ped-det-' + id);
+      if (!card || !detEl) return;
+
+      const d = card.dataset;
+      const detalleHtml = detEl.textContent
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/\n/g, '<br>');
+
+      const envioNum = Number(d.envio || 0);
+      const totalNum = Number(d.total || 0);
+      const subtotalCalculado = Math.max(0, totalNum - envioNum);
+      const subtotalMostrar = subtotalCalculado > 0 ? subtotalCalculado : totalNum;
+
+      const subtotalFmt = '$' + subtotalMostrar.toLocaleString('es-AR');
+      const envioFmt = '$' + envioNum.toLocaleString('es-AR');
+      const totalFmt = '$' + totalNum.toLocaleString('es-AR');
+
+      const html = `
+        <div class="center tag-simple">TICKET DE PEDIDO</div>
+        <div class="center order-box-sm">PEDIDO #${d.id} · ${d.hora} HS</div>
+        <div class="center meta-line">${d.fecha}</div>
+        <div class="sep"></div>
+        <div class="meta-line"><strong>CLIENTE:</strong> ${d.cliente}</div>
+        <div class="meta-line"><strong>ENTREGA:</strong> ${d.modalidad}${d.zona ? ' (' + d.zona + ')' : ''}</div>
+        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${d.direccion}</div>` : ''}
+        <div class="meta-line"><strong>PAGO:</strong> ${d.pago}</div>
+        <div class="sep"></div>
+        <div class="items-cliente">${detalleHtml}</div>
+        ${d.aclaraciones ? `<div class="nota">NOTA: ${d.aclaraciones}</div>` : ''}
+        <div class="sep"></div>
+        <div class="totales">
+          <div>SUBTOTAL: ${subtotalFmt}</div>
+          ${envioNum > 0 ? `<div>ENVÍO: ${envioFmt}</div>` : ''}
+          <div class="total-final">TOTAL: ${totalFmt}</div>
+        </div>
+        <div class="center footer-ticket">
+          ¡GRACIAS POR TU COMPRA!<br>
+          ${IG_DISPLAY ? IG_DISPLAY + '<br>' : ''}
+          ${WSP_DISPLAY ? 'WSP: ' + WSP_DISPLAY : ''}
+        </div>
+      `;
+
+      abrirVentanaImpresion(`TICKET #${d.id} - BIGGIE BURGERS`, html);
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = String(text || "").split(" ");
+      let line = "";
+      let currentY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + " ";
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[n] + " ";
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+      return currentY + lineHeight;
+    }
+
+    function downloadCanvas(canvasId, filename) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const link = document.createElement("a");
+      link.download = filename;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    function renderQrPoster() {
+      const canvas = document.getElementById("qr-poster-canvas");
+      const urlInput = document.getElementById("qr-url-input");
+      const titleInput = document.getElementById("qr-title-input");
+      const subInput = document.getElementById("qr-sub-input");
+      if (!canvas || !urlInput) return;
+
+      const ctx = canvas.getContext("2d");
+      const menuUrl = urlInput.value.trim() || window.location.origin + "/";
+      const titleTxt = (titleInput.value || "ESCANEÁ EL MENÚ").toUpperCase();
+      const subTxt = (subInput.value || "").toUpperCase();
+
+      ctx.fillStyle = "#0B0B0B";
+      ctx.fillRect(0, 0, 900, 1200);
+      ctx.strokeStyle = "#FFD400";
+      ctx.lineWidth = 18;
+      ctx.strokeRect(24, 24, 852, 1152);
+
+      ctx.fillStyle = "#FFD400";
+      ctx.fillRect(24, 24, 852, 160);
+      ctx.fillStyle = "#0B0B0B";
+      ctx.font = "900 54px 'Archivo Black', Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BIGGIE BURGERS", 450, 124);
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "900 58px 'Archivo Black', Arial, sans-serif";
+      ctx.fillText(titleTxt, 450, 275);
+
+      const hiddenBox = document.getElementById("qr-hidden-box");
+      hiddenBox.innerHTML = "";
+      new QRCode(hiddenBox, {
+        text: menuUrl,
+        width: 520,
+        height: 520,
+        colorDark: "#0B0B0B",
+        colorLight: "#FFFFFF",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+
+      setTimeout(() => {
+        const qrCanvas = hiddenBox.querySelector("canvas");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(165, 320, 570, 570);
+        ctx.strokeStyle = "#FFD400";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(165, 320, 570, 570);
+        if (qrCanvas) {
+          ctx.drawImage(qrCanvas, 190, 345, 520, 520);
+        }
+
+        ctx.fillStyle = "#FFD400";
+        ctx.font = "700 34px 'VT323', monospace";
+        wrapText(ctx, subTxt, 450, 965, 780, 42);
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "600 24px Inter, Arial, sans-serif";
+        ctx.fillText(menuUrl.replace(/^https?:\/\//, ""), 450, 1115);
+      }, 60);
+    }
+
+    function fillStoryFromProduct() {
+      const sel = document.getElementById("story-prod-select");
+      if (!sel || PRODUCTOS_LIST.length === 0) return;
+      const item = PRODUCTOS_LIST[parseInt(sel.value || "0", 10)];
+      if (!item) return;
+
+      document.getElementById("story-name").value = item.nombre;
+      document.getElementById("story-desc").value = item.descripcion;
+      document.getElementById("story-price").value = item.precio;
+      if (item.sticker) {
+        document.getElementById("story-badge").value = item.sticker;
+      }
+      renderStoryCanvas();
+    }
+
+    function renderStoryCanvas() {
+      const canvas = document.getElementById("story-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const badge = (document.getElementById("story-badge").value || "").toUpperCase();
+      const name = (document.getElementById("story-name").value || "BIGGIE BURGER").toUpperCase();
+      const desc = document.getElementById("story-desc").value || "";
+      const price = (document.getElementById("story-price").value || "").toUpperCase();
+      const bgSrc = document.getElementById("story-bg-select").value || "assets/hero.jpg";
+
+      const drawLayout = (imgObj) => {
+        ctx.fillStyle = "#0B0B0B";
+        ctx.fillRect(0, 0, 1080, 1920);
+
+        if (imgObj) {
+          const scale = Math.max(1080 / imgObj.width, 1150 / imgObj.height);
+          const w = imgObj.width * scale;
+          const h = imgObj.height * scale;
+          ctx.drawImage(imgObj, (1080 - w) / 2, 140, w, h);
+        }
+
+        const grad = ctx.createLinearGradient(0, 550, 0, 1450);
+        grad.addColorStop(0, "rgba(11,11,11,0)");
+        grad.addColorStop(0.55, "rgba(11,11,11,0.88)");
+        grad.addColorStop(1, "#0B0B0B");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 550, 1080, 1370);
+
+        ctx.fillStyle = "#FFD400";
+        ctx.fillRect(0, 0, 1080, 140);
+        ctx.fillStyle = "#0B0B0B";
+        ctx.font = "900 54px 'Archivo Black', Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("BIGGIE BURGERS", 56, 92);
+
+        ctx.font = "700 38px 'VT323', monospace";
+        ctx.textAlign = "right";
+        ctx.fillText("REC ● 20:00 HS", 1024, 86);
+
+        if (badge) {
+          ctx.fillStyle = "#FFD400";
+          ctx.fillRect(56, 960, 440, 68);
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(56, 960, 440, 68);
+          ctx.fillStyle = "#0B0B0B";
+          ctx.font = "900 34px 'Archivo Black', Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(badge, 276, 1006);
+        }
+
+        ctx.textAlign = "left";
+        ctx.font = "900 84px 'Archivo Black', Arial, sans-serif";
+        ctx.fillStyle = "#FFD400";
+        wrapText(ctx, name, 62, 1136, 956, 92);
+        ctx.fillStyle = "#FFFFFF";
+        const nextY = wrapText(ctx, name, 56, 1130, 956, 92);
+
+        ctx.fillStyle = "#EEEEEE";
+        ctx.font = "500 36px Inter, Arial, sans-serif";
+        const afterDescY = wrapText(ctx, desc, 56, nextY + 14, 956, 48);
+
+        if (price) {
+          const boxY = Math.max(afterDescY + 30, 1440);
+          ctx.fillStyle = "#FFD400";
+          ctx.fillRect(56, boxY, 968, 130);
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(56, boxY, 968, 130);
+          ctx.fillStyle = "#0B0B0B";
+          ctx.font = "900 76px 'Archivo Black', Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(price, 540, boxY + 92);
+        }
+
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "700 40px 'VT323', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`PEDÍ POR WHATSAPP: ${WSP_DISPLAY}  ·  ${IG_DISPLAY}`, 540, 1790);
+
+        ctx.strokeStyle = "#FFD400";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 1066, 1906);
+      };
+
+      const img = new Image();
+      img.onload = () => drawLayout(img);
+      img.onerror = () => drawLayout(null);
+      img.src = bgSrc;
+    }
+
+    (function () {
+      const urlInput = document.getElementById("qr-url-input");
+      if (urlInput && !urlInput.value) {
+        urlInput.value = window.location.origin + "/";
+      }
+      fillStoryFromProduct();
+      renderQrPoster();
+
+      const savedTab = localStorage.getItem('biggie_admin_tab');
+      if (savedTab && document.getElementById(savedTab)) {
+        switchTab(savedTab);
+      }
+      const savedSec = localStorage.getItem('biggie_admin_sec');
+      if (savedSec && document.getElementById(savedSec)) {
+        switchSection(savedSec);
+      }
+    })();
+  </script>
+
+{% endif %}
+</body>
+</html>
