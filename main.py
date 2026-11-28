@@ -47,7 +47,7 @@ class PedidoIn(BaseModel):
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -320,13 +320,16 @@ def public_menu(request: Request):
     zonas = [dict(z) for z in zonas_rows]
     conn.close()
 
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "cfg": cfg,
-        "secciones": secciones,
-        "zonas": zonas,
-        "adicionales": adicionales
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "cfg": cfg,
+            "secciones": secciones,
+            "zonas": zonas,
+            "adicionales": adicionales
+        }
+    )
 
 
 @app.post("/api/pedidos")
@@ -366,11 +369,14 @@ def registrar_pedido(pedido: PedidoIn):
 
 @app.get("/admin/login", response_class=HTMLResponse)
 def login_page(request: Request, error: Optional[str] = None):
-    return templates.TemplateResponse("admin.html", {
-        "request": request,
-        "mode": "login",
-        "error": error
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={
+            "mode": "login",
+            "error": error
+        }
+    )
 
 
 @app.post("/admin/login")
@@ -456,19 +462,22 @@ def admin_dashboard(request: Request, ok: Optional[str] = None, fecha: Optional[
     zonas = [dict(z) for z in zonas_rows]
     conn.close()
 
-    return templates.TemplateResponse("admin.html", {
-        "request": request,
-        "mode": "dashboard",
-        "cfg": cfg,
-        "secciones": secciones,
-        "todos_productos": todos_productos,
-        "zonas": zonas,
-        "adicionales": adicionales,
-        "pedidos": pedidos,
-        "caja": caja,
-        "fecha_filtro": fecha_filtro,
-        "ok": ok
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={
+            "mode": "dashboard",
+            "cfg": cfg,
+            "secciones": secciones,
+            "todos_productos": todos_productos,
+            "zonas": zonas,
+            "adicionales": adicionales,
+            "pedidos": pedidos,
+            "caja": caja,
+            "fecha_filtro": fecha_filtro,
+            "ok": ok
+        }
+    )
 
 
 @app.post("/admin/pedidos/{pedido_id}/estado", dependencies=[Depends(check_auth)])
