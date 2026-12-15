@@ -136,18 +136,18 @@ def init_db():
         ("hero_horario", "HOY ABIERTO · 20:00 A 01:30 HS"),
         ("hero_img", "assets/hero.jpg"),
         ("hero_pos", "50% 55%"),
-        ("ticket_zona", "RAFAEL CASTILLO · ZONA OESTE"),
+        ("ticket_zona", "RAFAEL CASTILLO · ZONA OESTE · LA MATANZA"),
         ("ticket_apertura", "20:00 HS"),
         ("ticket_cierre", "01:30 HS"),
         ("ticket_modalidad", "TAKE AWAY / DELIVERY"),
         ("ticket_sello", "REBOBINAR ANTES DE DEVOLVER"),
         ("cocina_img", "assets/cocina.jpg"),
         ("cocina_pos", "50% 65%"),
-        ("direccion_texto", "Rafael Castillo, Zona Oeste"),
+        ("direccion_texto", "Rafael Castillo, Zona Oeste · La Matanza"),
         ("direccion_url", ""),
-        ("whatsapp_numero", "11 0000-0000"),
+        ("whatsapp_numero", "11 3852-8286"),
         ("whatsapp_mensaje", "Hola Biggie Burgers, quiero hacer un pedido:"),
-        ("instagram_usuario", "@biggieburgers"),
+        ("instagram_usuario", "@biggiebugers"),
         ("tiktok_usuario", ""),
         ("agencia_texto", "S.A.R.A. DIGITAL"),
         ("agencia_url", "https://wa.me/5491138602802?text=Hola%20S.A.R.A.%20Digital%2C%20vi%20el%20men%C3%BA%20de%20Biggie%20Burgers%20y%20quiero%20uno%20para%20mi%20local"),
@@ -167,11 +167,9 @@ def init_db():
     cur.execute("SELECT COUNT(*) FROM secciones")
     if cur.fetchone()[0] == 0:
         secciones_seed = [
-            ("novedades", "NOVEDADES", "assets/novedades.jpg", "50% 55%", 1),
-            ("clasicos", "CLÁSICOS", "", "50% 50%", 2),
-            ("terror", "TERROR", "", "50% 50%", 3),
-            ("acompanantes", "ACOMPAÑANTES", "", "50% 50%", 4),
-            ("bebidas", "BEBIDAS", "", "50% 50%", 5),
+            ("hamburguesas", "HAMBURGUESAS", "assets/novedades.jpg", "50% 55%", 1),
+            ("sandwiches", "SÁNDWICHES", "", "50% 50%", 2),
+            ("papas", "PORCIONES DE PAPAS", "", "50% 50%", 3),
         ]
         cur.executemany(
             "INSERT INTO secciones (slug, titulo, banner_img, banner_pos, orden) VALUES (?, ?, ?, ?, ?)",
@@ -182,18 +180,27 @@ def init_db():
         sec_map = {row["slug"]: row["id"] for row in cur.fetchall()}
 
         productos_seed = [
-            (sec_map["novedades"], "Bacon Crunch", "Doble medallón smash, cheddar fundido, panceta crocante y cebolla crispy en pan de papa.", "[PRECIO]", "", 1, 1),
-            (sec_map["novedades"], "Doble Cheddar", "Doble carne smasheada, cuádruple feta de cheddar, salsa Biggie y pan tostado en manteca.", "[PRECIO]", "NUEVA", 1, 2),
-            (sec_map["clasicos"], "Biggie Clásica", "Doble smash, cheddar, lechuga repollada, tomate, cebolla morada y salsa de la casa.", "[PRECIO]", "", 1, 1),
-            (sec_map["clasicos"], "Tasty Biggie", "Doble smash, cheddar fundido, panceta crocante, lechuga, tomate, cebolla y salsa Tasty.", "[PRECIO]", "", 1, 2),
-            (sec_map["clasicos"], "Biggie Mc", "Doble smash en pan triple de papa, cheddar, lechuga repollada, pepinillos y salsa especial.", "[PRECIO]", "", 1, 3),
-            (sec_map["clasicos"], "Milanga Melt", "Suprema crocante estilo barrio, muzzarella fundida, jamón cocido y mayonesa casera.", "[PRECIO]", "", 1, 4),
-            (sec_map["terror"], "Fugazzeta Burger", "Doble smash rellena de muzzarella, montaña de cebolla a la plancha y orégano.", "[PRECIO]", "", 1, 1),
-            (sec_map["terror"], "Diabla", "Doble carne, cheddar, jalapeños encurtidos, panceta ahumada y salsa picante de la casa.", "[PRECIO]", "PICA", 1, 2),
-            (sec_map["acompanantes"], "Papas Biggie", "Porción abundante de papas bastón crocantes con condimento especial de la casa.", "[PRECIO]", "", 1, 1),
-            (sec_map["acompanantes"], "Papas con cheddar y verdeo", "Papas fritas bañadas en salsa cheddar caliente y cebolla de verdeo fresca.", "[PRECIO]", "", 1, 2),
-            (sec_map["bebidas"], "Gaseosas", "Línea cola, lima limón y naranja bien frías.", "[PRECIO]", "", 1, 1),
-            (sec_map["bebidas"], "Birra artesanal", "Pinta o lata fría seleccionada para acompañar el bajón.", "[PRECIO]", "", 1, 2),
+            # HAMBURGUESAS
+            (sec_map["hamburguesas"], "La Big Mack", "Doble carne, salsa Big, cheddar, lechuga, pepinillo.", "$11.000", "", 1, 1),
+            (sec_map["hamburguesas"], "Burger Doble", "Doble carne, doble cheddar, doble bacon.", "$9.500", "", 1, 2),
+            (sec_map["hamburguesas"], "Biggie Especial", "Doble carne, cheddar, panceta, cebolla crispy, barbacoa, huevo.", "$10.500", "", 1, 3),
+            (sec_map["hamburguesas"], "Cuarto de Libra Simple", "Medallón smash, cheddar, salsa de libra.", "$8.500", "SIMPLE", 1, 4),
+            (sec_map["hamburguesas"], "Cuarto de Libra Doble", "Doble carne, cheddar, salsa de libra.", "$9.500", "DOBLE", 1, 5),
+            (sec_map["hamburguesas"], "Stacker Doble", "Doble carne, cheddar, bacon, salsa Stacker.", "$10.000", "DOBLE", 1, 6),
+            (sec_map["hamburguesas"], "Stacker Triple", "Triple carne, cheddar, bacon, salsa Stacker.", "$12.000", "TRIPLE", 1, 7),
+            (sec_map["hamburguesas"], "Biggie Tasty", "Doble carne, cheddar, panceta, lechuga, tomate, cebolla, salsa Tasty.", "$10.500", "", 1, 8),
+            (sec_map["hamburguesas"], "Cheese Burger Simple", "Carne smash, doble cheddar.", "$8.500", "SIMPLE", 1, 9),
+            (sec_map["hamburguesas"], "Cheese Burger Doble", "Doble carne, doble cheddar.", "$9.500", "DOBLE", 1, 10),
+
+            # SÁNDWICHES
+            (sec_map["sandwiches"], "Sándwich de Tapa de Asado a la Cacerola", "Para compartir. Con provolone y cebolla caramelizada o cheddar · bañado en su caldito de cocción · incluye guarnición de papas.", "$15.000", "NUEVO", 1, 1),
+            (sec_map["sandwiches"], "Sándwich de Milanesa", "Lechuga y tomate.", "$9.500", "", 1, 2),
+            (sec_map["sandwiches"], "Sándwich de Milanesa Especial", "Jamón, queso, lechuga, tomate y huevo.", "$11.000", "", 1, 3),
+
+            # PORCIONES DE PAPAS
+            (sec_map["papas"], "Papas Clásicas", "Porción de papas fritas crocantes.", "$5.000", "", 1, 1),
+            (sec_map["papas"], "Papas con Cheddar", "Porción de papas fritas bañadas en salsa cheddar.", "$6.500", "", 1, 2),
+            (sec_map["papas"], "Papas con Cheddar y Bacon", "Porción de papas fritas con cheddar fundido y bacon crocante.", "$7.500", "", 1, 3),
         ]
         cur.executemany(
             "INSERT INTO productos (seccion_id, nombre, descripcion, precio, sticker, activo, orden) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -203,7 +210,7 @@ def init_db():
     cur.execute("SELECT COUNT(*) FROM adicionales")
     if cur.fetchone()[0] == 0:
         burger_secs = cur.execute(
-            "SELECT id FROM secciones WHERE slug IN ('novedades', 'clasicos', 'terror')"
+            "SELECT id FROM secciones WHERE slug IN ('hamburguesas')"
         ).fetchall()
         burger_ids_str = ",".join(str(r["id"]) for r in burger_secs)
 
