@@ -3,9 +3,10 @@ import io
 import sqlite3
 import secrets
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request, Form, UploadFile, File, Depends, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
@@ -27,6 +28,16 @@ TEMPLATES_DIR.mkdir(exist_ok=True)
 
 ADMIN_PASSWORD = os.getenv("BIGGIE_ADMIN_PASS", "biggie2026")
 SESSION_TOKEN = secrets.token_hex(24)
+
+TZ_AR = ZoneInfo("America/Argentina/Buenos_Aires")
+
+
+def ahora_ar() -> datetime:
+    try:
+        return datetime.now(TZ_AR)
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=-3)))
+
 
 app = FastAPI(title="Biggie Burgers CMS")
 app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
@@ -341,7 +352,7 @@ def public_menu(request: Request):
 
 @app.post("/api/pedidos")
 def registrar_pedido(pedido: PedidoIn):
-    ahora = datetime.now()
+    ahora = ahora_ar()
     fecha_str = ahora.strftime("%Y-%m-%d")
     hora_str = ahora.strftime("%H:%M")
 
@@ -375,7 +386,7 @@ def registrar_pedido(pedido: PedidoIn):
 @app.get("/api/pedidos/check", dependencies=[Depends(check_auth)])
 def check_nuevos_pedidos(desde_id: int = 0, fecha: Optional[str] = None):
     conn = get_db()
-    fecha_filtro = fecha.strip() if fecha else datetime.now().strftime("%Y-%m-%d")
+    fecha_filtro = fecha.strip() if fecha else ahora_ar().strftime("%Y-%m-%d")
 
     rows = conn.execute(
         "SELECT * FROM pedidos WHERE id > ? ORDER BY id ASC",
@@ -444,7 +455,7 @@ def admin_dashboard(request: Request, ok: Optional[str] = None, fecha: Optional[
     zonas_rows = conn.execute("SELECT * FROM zonas ORDER BY orden ASC, id ASC").fetchall()
     adicionales_rows = conn.execute("SELECT * FROM adicionales ORDER BY orden ASC, id ASC").fetchall()
 
-    fecha_filtro = fecha.strip() if fecha else datetime.now().strftime("%Y-%m-%d")
+    fecha_filtro = fecha.strip() if fecha else ahora_ar().strftime("%Y-%m-%d")
     if fecha_filtro == "TODOS":
         pedidos_rows = conn.execute("SELECT * FROM pedidos ORDER BY id DESC LIMIT 150").fetchall()
     else:

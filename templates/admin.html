@@ -1422,7 +1422,6 @@
       const zonaHtml = ped.zona ? ` (${escapeHtml(ped.zona)})` : '';
       const dirHtml = ped.direccion ? `<div><strong>DIRECCIÓN:</strong> ${escapeHtml(ped.direccion)}</div>` : '';
       const notaHtml = ped.aclaraciones ? `<div style="color: var(--yellow);"><strong>NOTA:</strong> ${escapeHtml(ped.aclaraciones)}</div>` : '';
-      const fechaEsc = encodeURIComponent(FECHA_FILTRO_ACTUAL || '');
 
       article.innerHTML = `
         <div class="order-top">
