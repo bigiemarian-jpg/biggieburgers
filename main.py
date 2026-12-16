@@ -372,6 +372,38 @@ def registrar_pedido(pedido: PedidoIn):
     return JSONResponse({"ok": True, "id": pedido_id})
 
 
+@app.get("/api/pedidos/check", dependencies=[Depends(check_auth)])
+def check_nuevos_pedidos(desde_id: int = 0, fecha: Optional[str] = None):
+    conn = get_db()
+    fecha_filtro = fecha.strip() if fecha else datetime.now().strftime("%Y-%m-%d")
+
+    rows = conn.execute(
+        "SELECT * FROM pedidos WHERE id > ? ORDER BY id ASC",
+        (desde_id,)
+    ).fetchall()
+    nuevos = [dict(r) for r in rows]
+
+    if fecha_filtro == "TODOS":
+        validos = conn.execute("SELECT * FROM pedidos WHERE estado != 'CANCELADO'").fetchall()
+    else:
+        validos = conn.execute(
+            "SELECT * FROM pedidos WHERE fecha = ? AND estado != 'CANCELADO'",
+            (fecha_filtro,)
+        ).fetchall()
+
+    validos_list = [dict(p) for p in validos]
+    caja = {
+        "cantidad": len(validos_list),
+        "total": sum(p["total"] for p in validos_list),
+        "efectivo": sum(p["total"] for p in validos_list if "EFECTIVO" in p["pago"].upper()),
+        "transferencia": sum(p["total"] for p in validos_list if "TRANSFERENCIA" in p["pago"].upper()),
+        "envios": sum(p["envio"] for p in validos_list),
+    }
+
+    conn.close()
+    return JSONResponse({"ok": True, "pedidos": nuevos, "caja": caja})
+
+
 # --- AUTENTICACIÓN ADMIN ---
 
 @app.get("/admin/login", response_class=HTMLResponse)

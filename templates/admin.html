@@ -641,13 +641,14 @@
   <header class="topbar">
     <div class="topbar-title">BIGGIE ADMIN</div>
     <div class="topbar-actions">
+      <button type="button" class="btn btn-dark" id="btn-sound-status" onclick="toggleAudioAlert()">SONIDO: ON</button>
       <a href="/" target="_blank" class="btn btn-dark">VER MENÚ</a>
       <a href="/admin/logout" class="btn btn-dark">SALIR</a>
     </div>
   </header>
 
   <nav class="admin-nav" aria-label="Secciones del panel administrador">
-    <button type="button" class="tab-btn active" data-tab="tab-pedidos" onclick="switchTab('tab-pedidos')">PEDIDOS / CAJA ({{ caja.cantidad }})</button>
+    <button type="button" class="tab-btn active" data-tab="tab-pedidos" id="nav-tab-pedidos" onclick="switchTab('tab-pedidos')">PEDIDOS / CAJA ({{ caja.cantidad }})</button>
     <button type="button" class="tab-btn" data-tab="tab-carta" onclick="switchTab('tab-carta')">CARTA / PLATOS</button>
     <button type="button" class="tab-btn" data-tab="tab-nuevo" onclick="switchTab('tab-nuevo')">+ NUEVO PLATO</button>
     <button type="button" class="tab-btn" data-tab="tab-adicionales" onclick="switchTab('tab-adicionales')">ADICIONALES</button>
@@ -694,97 +695,99 @@
         <div class="caja-grid">
           <div class="caja-kpi caja-kpi--main">
             <div class="caja-kpi-label">TOTAL CAJA</div>
-            <div class="caja-kpi-val">${{ "{:,}".format(caja.total).replace(",", ".") }}</div>
+            <div class="caja-kpi-val" id="caja-total">${{ "{:,}".format(caja.total).replace(",", ".") }}</div>
           </div>
           <div class="caja-kpi">
             <div class="caja-kpi-label">PEDIDOS VÁLIDOS</div>
-            <div class="caja-kpi-val">{{ caja.cantidad }}</div>
+            <div class="caja-kpi-val" id="caja-cantidad">{{ caja.cantidad }}</div>
           </div>
           <div class="caja-kpi">
             <div class="caja-kpi-label">EFECTIVO</div>
-            <div class="caja-kpi-val">${{ "{:,}".format(caja.efectivo).replace(",", ".") }}</div>
+            <div class="caja-kpi-val" id="caja-efectivo">${{ "{:,}".format(caja.efectivo).replace(",", ".") }}</div>
           </div>
           <div class="caja-kpi">
             <div class="caja-kpi-label">TRANSFERENCIA</div>
-            <div class="caja-kpi-val">${{ "{:,}".format(caja.transferencia).replace(",", ".") }}</div>
+            <div class="caja-kpi-val" id="caja-transferencia">${{ "{:,}".format(caja.transferencia).replace(",", ".") }}</div>
           </div>
         </div>
 
-        {% if pedidos|length == 0 %}
-          <p style="font-family: var(--font-mono); font-size: 1.25rem;">NO HAY PEDIDOS REGISTRADOS PARA ESTA FECHA.</p>
-        {% endif %}
+        <div id="pedidos-vacio-msg" style="{% if pedidos|length > 0 %}display: none;{% endif %} font-family: var(--font-mono); font-size: 1.25rem;">
+          NO HAY PEDIDOS REGISTRADOS PARA ESTA FECHA.
+        </div>
 
-        {% for ped in pedidos %}
-        <article class="order-card {{ ped.estado|lower }}"
-                 id="ped-card-{{ ped.id }}"
-                 data-id="{{ ped.id }}"
-                 data-fecha="{{ ped.fecha }}"
-                 data-hora="{{ ped.hora }}"
-                 data-cliente="{{ ped.cliente }}"
-                 data-modalidad="{{ ped.modalidad }}"
-                 data-zona="{{ ped.zona }}"
-                 data-direccion="{{ ped.direccion }}"
-                 data-pago="{{ ped.pago }}"
-                 data-aclaraciones="{{ ped.aclaraciones }}"
-                 data-envio="{{ ped.envio }}"
-                 data-total="{{ ped.total }}">
-          <div class="order-top">
-            <div>
-              <span class="order-id">PEDIDO #{{ ped.id }}</span>
-              <span style="font-family: var(--font-mono); font-size: 1.15rem; margin-left: 8px;">{{ ped.fecha }} · {{ ped.hora }} HS</span>
+        <div id="pedidos-lista">
+          {% for ped in pedidos %}
+          <article class="order-card {{ ped.estado|lower }}"
+                   id="ped-card-{{ ped.id }}"
+                   data-id="{{ ped.id }}"
+                   data-fecha="{{ ped.fecha }}"
+                   data-hora="{{ ped.hora }}"
+                   data-cliente="{{ ped.cliente }}"
+                   data-modalidad="{{ ped.modalidad }}"
+                   data-zona="{{ ped.zona }}"
+                   data-direccion="{{ ped.direccion }}"
+                   data-pago="{{ ped.pago }}"
+                   data-aclaraciones="{{ ped.aclaraciones }}"
+                   data-envio="{{ ped.envio }}"
+                   data-total="{{ ped.total }}">
+            <div class="order-top">
+              <div>
+                <span class="order-id">PEDIDO #{{ ped.id }}</span>
+                <span style="font-family: var(--font-mono); font-size: 1.15rem; margin-left: 8px;">{{ ped.fecha }} · {{ ped.hora }} HS</span>
+              </div>
+              <span class="order-badge {{ ped.estado|lower }}">{{ ped.estado }}</span>
             </div>
-            <span class="order-badge {{ ped.estado|lower }}">{{ ped.estado }}</span>
-          </div>
 
-          <div class="order-items" id="ped-det-{{ ped.id }}">{{ ped.detalle }}</div>
+            <div class="order-items" id="ped-det-{{ ped.id }}">{{ ped.detalle }}</div>
 
-          <div class="order-meta">
-            <div><strong>CLIENTE:</strong> {{ ped.cliente }}</div>
-            <div><strong>MODALIDAD:</strong> {{ ped.modalidad }}{% if ped.zona %} ({{ ped.zona }}){% endif %}</div>
-            {% if ped.direccion %}
-              <div><strong>DIRECCIÓN:</strong> {{ ped.direccion }}</div>
-            {% endif %}
-            <div><strong>PAGO:</strong> {{ ped.pago }} &middot; <strong>TOTAL:</strong> ${{ "{:,}".format(ped.total).replace(",", ".") }} (Envío: ${{ "{:,}".format(ped.envio).replace(",", ".") }})</div>
-            {% if ped.aclaraciones %}
-              <div style="color: var(--yellow);"><strong>NOTA:</strong> {{ ped.aclaraciones }}</div>
-            {% endif %}
-          </div>
+            <div class="order-meta">
+              <div><strong>CLIENTE:</strong> {{ ped.cliente }}</div>
+              <div><strong>MODALIDAD:</strong> {{ ped.modalidad }}{% if ped.zona %} ({{ ped.zona }}){% endif %}</div>
+              {% if ped.direccion %}
+                <div><strong>DIRECCIÓN:</strong> {{ ped.direccion }}</div>
+              {% endif %}
+              <div><strong>PAGO:</strong> {{ ped.pago }} &middot; <strong>TOTAL:</strong> ${{ "{:,}".format(ped.total).replace(",", ".") }} (Envío: ${{ "{:,}".format(ped.envio).replace(",", ".") }})</div>
+              {% if ped.aclaraciones %}
+                <div style="color: var(--yellow);"><strong>NOTA:</strong> {{ ped.aclaraciones }}</div>
+              {% endif %}
+            </div>
 
-          <div class="row-actions">
-            <button type="button" class="btn btn-outline" onclick="printComanda('{{ ped.id }}')">COMANDA COCINA</button>
-            <button type="button" class="btn btn-outline" onclick="printTicketCliente('{{ ped.id }}')">TICKET CLIENTE</button>
+            <div class="row-actions">
+              <button type="button" class="btn btn-outline" onclick="printComanda('{{ ped.id }}')">COMANDA COCINA</button>
+              <button type="button" class="btn btn-outline" onclick="printTicketCliente('{{ ped.id }}')">TICKET CLIENTE</button>
 
-            {% if ped.estado != "ENTREGADO" %}
-            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
-              <input type="hidden" name="estado" value="ENTREGADO">
-              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
-              <button type="submit" class="btn btn-yellow">MARCAR ENTREGADO</button>
-            </form>
-            {% endif %}
+              {% if ped.estado != "ENTREGADO" %}
+              <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+                <input type="hidden" name="estado" value="ENTREGADO">
+                <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+                <button type="submit" class="btn btn-yellow">MARCAR ENTREGADO</button>
+              </form>
+              {% endif %}
 
-            {% if ped.estado != "PENDIENTE" %}
-            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
-              <input type="hidden" name="estado" value="PENDIENTE">
-              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
-              <button type="submit" class="btn btn-outline">PASAR A PENDIENTE</button>
-            </form>
-            {% endif %}
+              {% if ped.estado != "PENDIENTE" %}
+              <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+                <input type="hidden" name="estado" value="PENDIENTE">
+                <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+                <button type="submit" class="btn btn-outline">PASAR A PENDIENTE</button>
+              </form>
+              {% endif %}
 
-            {% if ped.estado != "CANCELADO" %}
-            <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
-              <input type="hidden" name="estado" value="CANCELADO">
-              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
-              <button type="submit" class="btn btn-danger">CANCELAR</button>
-            </form>
-            {% endif %}
+              {% if ped.estado != "CANCELADO" %}
+              <form method="post" action="/admin/pedidos/{{ ped.id }}/estado">
+                <input type="hidden" name="estado" value="CANCELADO">
+                <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+                <button type="submit" class="btn btn-danger">CANCELAR</button>
+              </form>
+              {% endif %}
 
-            <form method="post" action="/admin/pedidos/{{ ped.id }}/eliminar" onsubmit="return confirm('¿Borrar definitivamente el Pedido #{{ ped.id }}?');">
-              <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
-              <button type="submit" class="btn btn-danger">BORRAR</button>
-            </form>
-          </div>
-        </article>
-        {% endfor %}
+              <form method="post" action="/admin/pedidos/{{ ped.id }}/eliminar" onsubmit="return confirm('¿Borrar definitivamente el Pedido #{{ ped.id }}?');">
+                <input type="hidden" name="fecha_actual" value="{{ fecha_filtro }}">
+                <button type="submit" class="btn btn-danger">BORRAR</button>
+              </form>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
       </section>
     </div>
 
@@ -930,7 +933,7 @@
             <div class="sec-checks">
               {% for s in secciones %}
                 <label class="sec-check-item">
-                  <input type="checkbox" name="secciones_ids" value="{{ s.id }}" {% if s.slug in ['novedades', 'clasicos', 'terror'] %}checked{% endif %}>
+                  <input type="checkbox" name="secciones_ids" value="{{ s.id }}" {% if s.slug in ['novedades', 'clasicos', 'terror', 'hamburguesas'] %}checked{% endif %}>
                   {{ s.titulo }}
                 </label>
               {% endfor %}
@@ -1313,6 +1316,207 @@
     const WSP_DISPLAY = "{{ cfg.whatsapp_numero }}";
     const IG_DISPLAY = "{{ cfg.instagram_usuario }}";
     const LOGO_TICKET_URL = "{{ cfg.logo_negro or 'assets/logo-negro.png' }}";
+    const FECHA_FILTRO_ACTUAL = "{{ fecha_filtro }}";
+
+    let audioCtx = null;
+    let alertaSonidoActiva = localStorage.getItem('biggie_sound_enabled') !== '0';
+
+    function updateSoundButton() {
+      const btn = document.getElementById('btn-sound-status');
+      if (btn) {
+        btn.textContent = alertaSonidoActiva ? 'SONIDO: ON' : 'SONIDO: OFF';
+      }
+    }
+
+    function unlockAudioContext() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+
+    function toggleAudioAlert() {
+      alertaSonidoActiva = !alertaSonidoActiva;
+      localStorage.setItem('biggie_sound_enabled', alertaSonidoActiva ? '1' : '0');
+      updateSoundButton();
+      if (alertaSonidoActiva) {
+        unlockAudioContext();
+        playNewOrderBeep();
+      }
+    }
+
+    function playNewOrderBeep() {
+      if (!alertaSonidoActiva) return;
+      try {
+        unlockAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const notes = [880, 1174.66];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.13);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.14);
+        });
+      } catch (e) {}
+    }
+
+    function formatMoneyAR(num) {
+      const n = Number(num || 0);
+      return '$' + n.toLocaleString('es-AR');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getMaxPedidoIdEnPantalla() {
+      let maxId = 0;
+      document.querySelectorAll('#pedidos-lista .order-card').forEach(card => {
+        const idNum = parseInt(card.dataset.id || '0', 10);
+        if (!isNaN(idNum) && idNum > maxId) {
+          maxId = idNum;
+        }
+      });
+      return maxId;
+    }
+
+    function buildPedidoCardElement(ped) {
+      const article = document.createElement('article');
+      const estadoLower = String(ped.estado || 'PENDIENTE').toLowerCase();
+      article.className = `order-card ${estadoLower}`;
+      article.id = `ped-card-${ped.id}`;
+      article.dataset.id = ped.id;
+      article.dataset.fecha = ped.fecha || '';
+      article.dataset.hora = ped.hora || '';
+      article.dataset.cliente = ped.cliente || '';
+      article.dataset.modalidad = ped.modalidad || '';
+      article.dataset.zona = ped.zona || '';
+      article.dataset.direccion = ped.direccion || '';
+      article.dataset.pago = ped.pago || '';
+      article.dataset.aclaraciones = ped.aclaraciones || '';
+      article.dataset.envio = ped.envio || 0;
+      article.dataset.total = ped.total || 0;
+
+      const zonaHtml = ped.zona ? ` (${escapeHtml(ped.zona)})` : '';
+      const dirHtml = ped.direccion ? `<div><strong>DIRECCIÓN:</strong> ${escapeHtml(ped.direccion)}</div>` : '';
+      const notaHtml = ped.aclaraciones ? `<div style="color: var(--yellow);"><strong>NOTA:</strong> ${escapeHtml(ped.aclaraciones)}</div>` : '';
+      const fechaEsc = encodeURIComponent(FECHA_FILTRO_ACTUAL || '');
+
+      article.innerHTML = `
+        <div class="order-top">
+          <div>
+            <span class="order-id">PEDIDO #${ped.id}</span>
+            <span style="font-family: var(--font-mono); font-size: 1.15rem; margin-left: 8px;">${escapeHtml(ped.fecha)} · ${escapeHtml(ped.hora)} HS</span>
+          </div>
+          <span class="order-badge ${estadoLower}">${escapeHtml(ped.estado)}</span>
+        </div>
+
+        <div class="order-items" id="ped-det-${ped.id}">${escapeHtml(ped.detalle)}</div>
+
+        <div class="order-meta">
+          <div><strong>CLIENTE:</strong> ${escapeHtml(ped.cliente)}</div>
+          <div><strong>MODALIDAD:</strong> ${escapeHtml(ped.modalidad)}${zonaHtml}</div>
+          ${dirHtml}
+          <div><strong>PAGO:</strong> ${escapeHtml(ped.pago)} &middot; <strong>TOTAL:</strong> ${formatMoneyAR(ped.total)} (Envío: ${formatMoneyAR(ped.envio)})</div>
+          ${notaHtml}
+        </div>
+
+        <div class="row-actions">
+          <button type="button" class="btn btn-outline" onclick="printComanda('${ped.id}')">COMANDA COCINA</button>
+          <button type="button" class="btn btn-outline" onclick="printTicketCliente('${ped.id}')">TICKET CLIENTE</button>
+          <form method="post" action="/admin/pedidos/${ped.id}/estado">
+            <input type="hidden" name="estado" value="ENTREGADO">
+            <input type="hidden" name="fecha_actual" value="${escapeHtml(FECHA_FILTRO_ACTUAL)}">
+            <button type="submit" class="btn btn-yellow">MARCAR ENTREGADO</button>
+          </form>
+          <form method="post" action="/admin/pedidos/${ped.id}/estado">
+            <input type="hidden" name="estado" value="CANCELADO">
+            <input type="hidden" name="fecha_actual" value="${escapeHtml(FECHA_FILTRO_ACTUAL)}">
+            <button type="submit" class="btn btn-danger">CANCELAR</button>
+          </form>
+          <form method="post" action="/admin/pedidos/${ped.id}/eliminar" onsubmit="return confirm('¿Borrar definitivamente el Pedido #${ped.id}?');">
+            <input type="hidden" name="fecha_actual" value="${escapeHtml(FECHA_FILTRO_ACTUAL)}">
+            <button type="submit" class="btn btn-danger">BORRAR</button>
+          </form>
+        </div>
+      `;
+      return article;
+    }
+
+    function actualizarCajaDom(caja) {
+      if (!caja) return;
+      const totalEl = document.getElementById('caja-total');
+      const cantEl = document.getElementById('caja-cantidad');
+      const efecEl = document.getElementById('caja-efectivo');
+      const transfEl = document.getElementById('caja-transferencia');
+      const navTab = document.getElementById('nav-tab-pedidos');
+
+      if (totalEl) totalEl.textContent = formatMoneyAR(caja.total);
+      if (cantEl) cantEl.textContent = caja.cantidad;
+      if (efecEl) efecEl.textContent = formatMoneyAR(caja.efectivo);
+      if (transfEl) transfEl.textContent = formatMoneyAR(caja.transferencia);
+      if (navTab) navTab.textContent = `PEDIDOS / CAJA (${caja.cantidad})`;
+    }
+
+    async function pollNuevosPedidos() {
+      try {
+        const desdeId = getMaxPedidoIdEnPantalla();
+        const url = `/api/pedidos/check?desde_id=${encodeURIComponent(desdeId)}&fecha=${encodeURIComponent(FECHA_FILTRO_ACTUAL)}`;
+        const resp = await fetch(url, { credentials: 'same-origin' });
+        if (!resp.ok) return;
+
+        const data = await resp.json();
+        if (!data || !data.ok) return;
+
+        if (data.caja) {
+          actualizarCajaDom(data.caja);
+        }
+
+        const nuevos = Array.isArray(data.pedidos) ? data.pedidos : [];
+        if (nuevos.length > 0) {
+          const listaEl = document.getElementById('pedidos-lista');
+          const vacioMsg = document.getElementById('pedidos-vacio-msg');
+          if (vacioMsg) vacioMsg.style.display = 'none';
+
+          let agregoAlguno = false;
+          for (const ped of nuevos) {
+            if (document.getElementById(`ped-card-${ped.id}`)) continue;
+            const coincideFecha = (FECHA_FILTRO_ACTUAL === 'TODOS') || (ped.fecha === FECHA_FILTRO_ACTUAL);
+            if (coincideFecha && listaEl) {
+              const cardEl = buildPedidoCardElement(ped);
+              listaEl.prepend(cardEl);
+              agregoAlguno = true;
+            }
+          }
+
+          if (agregoAlguno) {
+            playNewOrderBeep();
+          }
+        }
+      } catch (e) {}
+    }
 
     function switchTab(tabId) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -1367,7 +1571,6 @@
       }, 150);
     }
 
-    // 1. COMANDA DE COCINA (CUADRO CHICO EN BLANCO CON BORDE NEGRO)
     function printComanda(id) {
       const card = document.getElementById('ped-card-' + id);
       const detEl = document.getElementById('ped-det-' + id);
@@ -1393,7 +1596,6 @@
       abrirVentanaImpresion(`COMANDA #${d.id} - BIGGIE BURGERS`, html);
     }
 
-    // 2. TICKET CLIENTE (CUADRO CHICO EN BLANCO CON BORDE NEGRO)
     function printTicketCliente(id) {
       const card = document.getElementById('ped-card-' + id);
       const detEl = document.getElementById('ped-det-' + id);
@@ -1639,6 +1841,9 @@
     }
 
     (function () {
+      updateSoundButton();
+      document.addEventListener('pointerdown', unlockAudioContext, { once: true });
+
       const urlInput = document.getElementById("qr-url-input");
       if (urlInput && !urlInput.value) {
         urlInput.value = window.location.origin + "/";
@@ -1654,6 +1859,8 @@
       if (savedSec && document.getElementById(savedSec)) {
         switchSection(savedSec);
       }
+
+      setInterval(pollNuevosPedidos, 4000);
     })();
   </script>
 
