@@ -1604,6 +1604,13 @@
       renderCartUI();
     }
 
+    function formatModWhatsapp(mod) {
+      const name = String(mod.name || "").trim();
+      const isQuitar = mod.price === 0 && (name.startsWith("-") || name.toUpperCase().startsWith("SIN "));
+      const clean = name.replace(/^[+-]\s*/, "");
+      return `  ${isQuitar ? "✕" : "+"} ${clean}`;
+    }
+
     async function sendOrderWhatsApp() {
       if (!COCINA_ABIERTA) {
         alert("La cocina está cerrada en este momento.");
@@ -1643,7 +1650,8 @@
 
       let foodAmount = 0;
       let hasUnpriced = false;
-      let detailLines = [];
+      const detailLines = [];
+      const wspItemLines = [];
 
       validLines.forEach(line => {
         const item = catalog[line.prodId];
@@ -1651,13 +1659,19 @@
           ? ` [${line.mods.map(m => m.price > 0 ? `+${m.name}` : m.name).join(", ")}]`
           : "";
 
+        let itemPriceLabel = item.priceText;
         if (line.hasBasePrice) {
-          foodAmount += line.unitPrice * line.qty;
-          detailLines.push(`- ${line.qty}x ${item.name}${modsLabel} (${formatARS(line.unitPrice * line.qty)})`);
+          const lineTotal = line.unitPrice * line.qty;
+          foodAmount += lineTotal;
+          itemPriceLabel = formatARS(lineTotal);
+          detailLines.push(`- ${line.qty}x ${item.name}${modsLabel} (${itemPriceLabel})`);
         } else {
           hasUnpriced = true;
           detailLines.push(`- ${line.qty}x ${item.name}${modsLabel} (${item.priceText})`);
         }
+
+        wspItemLines.push(`• *${line.qty}x ${item.name}* — ${itemPriceLabel}`);
+        line.mods.forEach(m => wspItemLines.push(formatModWhatsapp(m)));
       });
 
       const totalFinal = foodAmount + ship.cost;
@@ -1682,32 +1696,32 @@
         });
         const data = await res.json();
         if (data && data.id) {
-          orderNumber = ` #${data.id}`;
+          orderNumber = ` · Pedido #${data.id}`;
         }
       } catch (e) {
         // Continúa hacia WhatsApp si falla la red local
       }
 
       const suffix = hasUnpriced ? " + a confirmar" : "";
-      let lines = [];
-      lines.push(`${WSP_INTRO || "Hola Biggie Burgers, quiero hacer un pedido:"}${orderNumber}`);
-      lines.push("");
-      lines.push("*DETALLE DEL PEDIDO:*");
-      detailLines.forEach(l => lines.push(l));
-      lines.push("");
-      lines.push(`*SUBTOTAL:* ${formatARS(foodAmount)}${suffix}`);
+      const modeShort = mode.includes("DELIVERY") ? "Delivery" : "Take Away";
+      const lines = [
+        `*BIGGIE BURGERS*${orderNumber}`,
+        `Cliente: ${name}`,
+        `Entrega: ${modeShort}${ship.isDelivery ? ` · ${ship.name}` : ""}`
+      ];
+
       if (ship.isDelivery) {
-        lines.push(`*ENVÍO (${ship.name}):* ${formatARS(ship.cost)}`);
+        lines.push(`Dir: ${address}`);
       }
-      lines.push(`*TOTAL FINAL:* ${formatARS(totalFinal)}${suffix}`);
-      lines.push(`*CLIENTE:* ${name}`);
-      lines.push(`*MODALIDAD:* ${mode}`);
+      lines.push(`Pago: ${pay}`, "");
+      lines.push(...wspItemLines, "");
+      lines.push(`Subtotal: ${formatARS(foodAmount)}${suffix}`);
       if (ship.isDelivery) {
-        lines.push(`*DIRECCIÓN:* ${address}`);
+        lines.push(`Envío: ${formatARS(ship.cost)}`);
       }
-      lines.push(`*PAGO:* ${pay}`);
+      lines.push(`*TOTAL: ${formatARS(totalFinal)}${suffix}*`);
       if (notes) {
-        lines.push(`*ACLARACIONES:* ${notes}`);
+        lines.push(`Nota: ${notes}`);
       }
 
       const url = `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;

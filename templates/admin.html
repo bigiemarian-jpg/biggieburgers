@@ -1570,26 +1570,105 @@
       }, 150);
     }
 
+    function formatDetalleComandaHtml(rawDetalle) {
+      const lines = String(rawDetalle || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return '';
+
+      return lines.map((line, idx) => {
+        let clean = line.replace(/^-\s*/, '').replace(/\s*\(\$[\d.,]+(?:\s*\+.*)?\)\s*$/, '');
+        const modsMatch = clean.match(/\[([^\]]+)\]/);
+        const baseName = clean.replace(/\s*\[[^\]]+\]\s*/, '').trim();
+
+        let modsHtml = '';
+        if (modsMatch && modsMatch[1]) {
+          const modsList = modsMatch[1]
+            .split(',')
+            .map(m => m.trim())
+            .filter(Boolean)
+            .map(m => {
+              const isQuitar = m.startsWith('-') || m.toUpperCase().startsWith('SIN ');
+              const label = m.replace(/^[+-]\s*/, '');
+              return `<div style="padding-left: 8px; font-size: 12px;">${isQuitar ? '✕' : '+'} ${escapeHtml(label)}</div>`;
+            })
+            .join('');
+          modsHtml = `<div style="margin-top: 3px;">${modsList}</div>`;
+        }
+
+        const divider = idx > 0 ? `<div class="sep"></div>` : '';
+        return `
+          ${divider}
+          <div style="margin: 4px 0;">
+            <div style="font-size: 14px; font-weight: 900;">${escapeHtml(baseName)}</div>
+            ${modsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatDetalleClienteHtml(rawDetalle) {
+      const lines = String(rawDetalle || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      if (lines.length === 0) return '';
+
+      return lines.map((line, idx) => {
+        const priceMatch = line.match(/\(\$[\d.,]+(?:\s*\+.*)?\)\s*$/);
+        const priceText = priceMatch ? priceMatch[0].replace(/[()]/g, '').trim() : '';
+
+        let clean = line.replace(/^-\s*/, '').replace(/\s*\(\$[\d.,]+(?:\s*\+.*)?\)\s*$/, '');
+        const modsMatch = clean.match(/\[([^\]]+)\]/);
+        const baseName = clean.replace(/\s*\[[^\]]+\]\s*/, '').trim();
+
+        let modsHtml = '';
+        if (modsMatch && modsMatch[1]) {
+          const modsList = modsMatch[1]
+            .split(',')
+            .map(m => m.trim())
+            .filter(Boolean)
+            .map(m => {
+              const isQuitar = m.startsWith('-') || m.toUpperCase().startsWith('SIN ');
+              const label = m.replace(/^[+-]\s*/, '');
+              return `<div style="padding-left: 8px; font-size: 11px;">${isQuitar ? '✕' : '+'} ${escapeHtml(label)}</div>`;
+            })
+            .join('');
+          modsHtml = `<div style="margin-top: 2px;">${modsList}</div>`;
+        }
+
+        const divider = idx > 0 ? `<div class="sep"></div>` : '';
+        return `
+          ${divider}
+          <div style="margin: 3px 0;">
+            <div style="font-size: 12px; font-weight: 700;">${escapeHtml(baseName)}</div>
+            ${modsHtml}
+            ${priceText ? `<div style="padding-left: 8px; font-size: 11px;">${escapeHtml(priceText)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
     function printComanda(id) {
       const card = document.getElementById('ped-card-' + id);
       const detEl = document.getElementById('ped-det-' + id);
       if (!card || !detEl) return;
 
       const d = card.dataset;
-      const detalleHtml = detEl.textContent
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/\n/g, '<br><br>');
+      const detalleHtml = formatDetalleComandaHtml(detEl.textContent);
 
       const html = `
         <div class="center tag-simple">COMANDA COCINA</div>
-        <div class="center order-box-sm">ORDEN #${d.id} · ${d.hora} HS</div>
-        <div class="meta-line"><strong>CLIENTE:</strong> ${d.cliente}</div>
-        <div class="meta-line"><strong>ENTREGA:</strong> ${d.modalidad}${d.zona ? ' (' + d.zona + ')' : ''}</div>
-        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${d.direccion}</div>` : ''}
+        <div class="center order-box-sm">ORDEN #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
+        <div class="meta-line"><strong>CLIENTE:</strong> ${escapeHtml(d.cliente)}</div>
+        <div class="meta-line"><strong>ENTREGA:</strong> ${escapeHtml(d.modalidad)}${d.zona ? ' (' + escapeHtml(d.zona) + ')' : ''}</div>
+        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${escapeHtml(d.direccion)}</div>` : ''}
         <div class="sep"></div>
         <div class="items">${detalleHtml}</div>
-        ${d.aclaraciones ? `<div class="nota">NOTA: ${d.aclaraciones}</div>` : ''}
+        ${d.aclaraciones ? `<div class="nota">NOTA: ${escapeHtml(d.aclaraciones)}</div>` : ''}
       `;
 
       abrirVentanaImpresion(`COMANDA #${d.id} - BIGGIE BURGERS`, html);
@@ -1601,10 +1680,7 @@
       if (!card || !detEl) return;
 
       const d = card.dataset;
-      const detalleHtml = detEl.textContent
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/\n/g, '<br>');
+      const detalleHtml = formatDetalleClienteHtml(detEl.textContent);
 
       const envioNum = Number(d.envio || 0);
       const totalNum = Number(d.total || 0);
@@ -1617,16 +1693,16 @@
 
       const html = `
         <div class="center tag-simple">TICKET DE PEDIDO</div>
-        <div class="center order-box-sm">PEDIDO #${d.id} · ${d.hora} HS</div>
-        <div class="center meta-line">${d.fecha}</div>
+        <div class="center order-box-sm">PEDIDO #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
+        <div class="center meta-line">${escapeHtml(d.fecha)}</div>
         <div class="sep"></div>
-        <div class="meta-line"><strong>CLIENTE:</strong> ${d.cliente}</div>
-        <div class="meta-line"><strong>ENTREGA:</strong> ${d.modalidad}${d.zona ? ' (' + d.zona + ')' : ''}</div>
-        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${d.direccion}</div>` : ''}
-        <div class="meta-line"><strong>PAGO:</strong> ${d.pago}</div>
+        <div class="meta-line"><strong>CLIENTE:</strong> ${escapeHtml(d.cliente)}</div>
+        <div class="meta-line"><strong>ENTREGA:</strong> ${escapeHtml(d.modalidad)}${d.zona ? ' (' + escapeHtml(d.zona) + ')' : ''}</div>
+        ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${escapeHtml(d.direccion)}</div>` : ''}
+        <div class="meta-line"><strong>PAGO:</strong> ${escapeHtml(d.pago)}</div>
         <div class="sep"></div>
         <div class="items-cliente">${detalleHtml}</div>
-        ${d.aclaraciones ? `<div class="nota">NOTA: ${d.aclaraciones}</div>` : ''}
+        ${d.aclaraciones ? `<div class="nota">NOTA: ${escapeHtml(d.aclaraciones)}</div>` : ''}
         <div class="sep"></div>
         <div class="totales">
           <div>SUBTOTAL: ${subtotalFmt}</div>
@@ -1635,8 +1711,8 @@
         </div>
         <div class="center footer-ticket">
           ¡GRACIAS POR TU COMPRA!<br>
-          ${IG_DISPLAY ? IG_DISPLAY + '<br>' : ''}
-          ${WSP_DISPLAY ? 'WSP: ' + WSP_DISPLAY : ''}
+          ${IG_DISPLAY ? escapeHtml(IG_DISPLAY) + '<br>' : ''}
+          ${WSP_DISPLAY ? 'WSP: ' + escapeHtml(WSP_DISPLAY) : ''}
         </div>
       `;
 
