@@ -543,6 +543,35 @@
       font-size: 1.15rem;
     }
 
+    .local-item-card {
+      border: 1px solid #444;
+      background: var(--bg);
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    .local-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+    }
+
+    .local-item-mods {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #444;
+    }
+
+    .local-item-mods.open {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     #print-ticket-zone {
       display: none;
     }
@@ -1660,6 +1689,36 @@
       document.getElementById('modal-pedido-local').classList.remove('open');
     }
 
+    function getAdicionalesCatalogo() {
+      return Array.from(document.querySelectorAll('.local-adic-chk')).map(chk => ({
+        id: parseInt(chk.value, 10),
+        tipo: chk.dataset.tipo,
+        nombre: chk.dataset.nombre,
+        precio: parseInt(chk.dataset.precio || '0', 10)
+      }));
+    }
+
+    function recalcularItemLocal(it) {
+      const cat = getAdicionalesCatalogo();
+      const map = new Map(cat.map(a => [a.id, a]));
+      let extrasUnit = 0;
+      const labels = [];
+
+      it.adicionales_ids.forEach(id => {
+        const ad = map.get(id);
+        if (!ad) return;
+        if (ad.tipo === 'QUITAR') {
+          labels.push(`- ${ad.nombre}`);
+        } else {
+          extrasUnit += ad.precio;
+          labels.push(`+ ${ad.nombre}`);
+        }
+      });
+
+      it.adicLabels = labels;
+      it.subtotal = (it.precioBase + extrasUnit) * it.cantidad;
+    }
+
     function agregarItemLocal() {
       const sel = document.getElementById('local-prod-select');
       const opt = sel.options[sel.selectedIndex];
@@ -1670,36 +1729,46 @@
       const precioBase = parsePrecioArsJs(opt.dataset.precio);
       const cant = Math.max(1, parseInt(document.getElementById('local-cant').value || '1', 10));
 
-      const adicIds = [];
-      const adicLabels = [];
-      let extrasUnit = 0;
-
+      const adicIdsBase = [];
       document.querySelectorAll('.local-adic-chk:checked').forEach(chk => {
-        const id = parseInt(chk.value, 10);
-        const tipo = chk.dataset.tipo;
-        const nom = chk.dataset.nombre;
-        const pr = parseInt(chk.dataset.precio || '0', 10);
-        adicIds.push(id);
-        if (tipo === 'QUITAR') {
-          adicLabels.push(`- ${nom}`);
-        } else {
-          extrasUnit += pr;
-          adicLabels.push(`+ ${nom}`);
-        }
+        adicIdsBase.push(parseInt(chk.value, 10));
       });
 
-      const subtotalItem = (precioBase + extrasUnit) * cant;
-      localItemsDraft.push({
-        producto_id: prodId,
-        nombre,
-        cantidad: cant,
-        adicionales_ids: adicIds,
-        adicLabels,
-        subtotal: subtotalItem
-      });
+      for (let i = 0; i < cant; i++) {
+        const item = {
+          producto_id: prodId,
+          nombre,
+          precioBase,
+          cantidad: 1,
+          adicionales_ids: [...adicIdsBase],
+          adicLabels: [],
+          subtotal: precioBase,
+          editOpen: false
+        };
+        recalcularItemLocal(item);
+        localItemsDraft.push(item);
+      }
 
       document.querySelectorAll('.local-adic-chk').forEach(c => { c.checked = false; });
       document.getElementById('local-cant').value = '1';
+      renderLocalItemsDraft();
+    }
+
+    function toggleExtrasItemLocal(idx) {
+      if (!localItemsDraft[idx]) return;
+      localItemsDraft[idx].editOpen = !localItemsDraft[idx].editOpen;
+      renderLocalItemsDraft();
+    }
+
+    function toggleAdicEnItemLocal(idx, adicId, checked) {
+      const it = localItemsDraft[idx];
+      if (!it) return;
+      if (checked) {
+        if (!it.adicionales_ids.includes(adicId)) it.adicionales_ids.push(adicId);
+      } else {
+        it.adicionales_ids = it.adicionales_ids.filter(id => id !== adicId);
+      }
+      recalcularItemLocal(it);
       renderLocalItemsDraft();
     }
 
@@ -1711,6 +1780,7 @@
     function renderLocalItemsDraft() {
       const box = document.getElementById('local-items-lista');
       const totalEl = document.getElementById('local-total-txt');
+      const cat = getAdicionalesCatalogo();
       let total = 0;
 
       if (localItemsDraft.length === 0) {
@@ -1722,10 +1792,31 @@
       box.innerHTML = localItemsDraft.map((it, idx) => {
         total += it.subtotal;
         const mods = it.adicLabels.length ? ` [${it.adicLabels.join(', ')}]` : '';
+        const modsChecks = cat.map(a => {
+          const isChecked = it.adicionales_ids.includes(a.id) ? 'checked' : '';
+          const txt = a.tipo === 'QUITAR'
+            ? `Sin ${a.nombre.replace(/^Sin\s+/i, '')}`
+            : `${a.nombre} (+$${a.precio})`;
+          return `
+            <label class="sec-check-item" style="font-size: 1rem;">
+              <input type="checkbox" ${isChecked} onchange="toggleAdicEnItemLocal(${idx}, ${a.id}, this.checked)">
+              ${escapeHtml(txt)}
+            </label>
+          `;
+        }).join('');
+
         return `
-          <div class="local-item-row">
-            <div>${it.cantidad}x ${escapeHtml(it.nombre)}${escapeHtml(mods)} — ${formatMoneyAR(it.subtotal)}</div>
-            <button type="button" class="btn btn-danger" style="min-height: 34px; padding: 4px 10px;" onclick="quitarItemLocal(${idx})">X</button>
+          <div class="local-item-card">
+            <div class="local-item-head">
+              <div><strong>#${idx + 1}</strong> · 1x ${escapeHtml(it.nombre)}${escapeHtml(mods)} — ${formatMoneyAR(it.subtotal)}</div>
+              <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 8px; font-size: 1rem;" onclick="toggleExtrasItemLocal(${idx})">EXTRAS</button>
+                <button type="button" class="btn btn-danger" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="quitarItemLocal(${idx})">X</button>
+              </div>
+            </div>
+            <div class="local-item-mods ${it.editOpen ? 'open' : ''}">
+              ${modsChecks}
+            </div>
           </div>
         `;
       }).join('');
