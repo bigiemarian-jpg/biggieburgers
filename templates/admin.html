@@ -158,6 +158,11 @@
       font-weight: 700;
     }
 
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
     .btn-dark {
       background: var(--bg);
       color: var(--yellow);
@@ -530,19 +535,6 @@
       margin-top: 24px;
     }
 
-    .local-item-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      border: 1px solid #444;
-      background: var(--bg);
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      font-family: var(--font-mono);
-      font-size: 1.15rem;
-    }
-
     .local-item-card {
       border: 1px solid #444;
       background: var(--bg);
@@ -570,6 +562,22 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+    }
+
+    .vuelto-box {
+      border: 2px solid var(--yellow);
+      background: var(--bg);
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+    }
+
+    .billetes-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
     }
 
     #print-ticket-zone {
@@ -681,8 +689,8 @@
       }
       #print-ticket-zone .ticket-cut {
         border-top: 2px dashed #000;
-        margin: 10mm 0 8mm 0;
-        padding-top: 2mm;
+        margin: 12mm 0 11mm 0;
+        padding-top: 3mm;
         text-align: center;
         font-size: 10px;
         font-weight: 900;
@@ -691,11 +699,20 @@
         break-after: page;
       }
       #print-ticket-zone .cliente-big {
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 900;
         text-transform: uppercase;
         border: 2px solid #000;
         padding: 3px 4px;
+        margin: 4px 0 6px 0;
+        text-align: center;
+      }
+      #print-ticket-zone .count-box {
+        font-size: 13px;
+        font-weight: 900;
+        border-top: 2px solid #000;
+        border-bottom: 2px solid #000;
+        padding: 2px 0;
         margin: 4px 0 6px 0;
         text-align: center;
       }
@@ -1409,12 +1426,12 @@
 
       <div class="grid-2">
         <div class="field">
-          <label for="local-cliente">CLIENTE (OPCIONAL)</label>
+          <label for="local-cliente">CLIENTE / NOMBRE PARA LLAMAR</label>
           <input type="text" id="local-cliente" placeholder="Mostrador">
         </div>
         <div class="field">
           <label for="local-pago">MEDIO DE PAGO</label>
-          <select id="local-pago">
+          <select id="local-pago" onchange="actualizarVueltoLocal()">
             <option value="EFECTIVO">EFECTIVO</option>
             <option value="TRANSFERENCIA">TRANSFERENCIA</option>
           </select>
@@ -1467,17 +1484,32 @@
         <input type="text" id="local-nota" placeholder="Ej: bien cocida, sin cheddar">
       </div>
 
+      <div class="vuelto-box" id="local-vuelto-box">
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+          <label for="local-paga-con" style="margin: 0;">PAGA CON ($)</label>
+          <input type="number" id="local-paga-con" placeholder="Monto" oninput="actualizarVueltoLocal()" style="width: 170px;">
+        </div>
+        <div class="billetes-row">
+          <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="setBilleteLocal(5000)">$5.000</button>
+          <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="setBilleteLocal(10000)">$10.000</button>
+          <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="setBilleteLocal(20000)">$20.000</button>
+          <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="setBilleteLocal(50000)">$50.000</button>
+          <button type="button" class="btn btn-outline" style="min-height: 34px; padding: 4px 10px; font-size: 1rem;" onclick="setBilleteExactoLocal()">EXACTO</button>
+        </div>
+        <div id="local-vuelto-txt" style="margin-top: 8px; color: var(--yellow);">VUELTO: $0</div>
+      </div>
+
       <div class="checkbox-row">
         <input type="checkbox" id="local-imprimir" checked>
         <label for="local-imprimir" style="color: var(--white);">IMPRIMIR 2 TICKETS (CLIENTE + COPIA LOCAL) EN POS-58</label>
       </div>
 
       <div style="font-family: var(--font-mono); font-size: 1.45rem; color: var(--yellow); margin: 10px 0;">
-        TOTAL LOCAL: <span id="local-total-txt">$0</span>
+        TOTAL LOCAL: <span id="local-total-txt">$0</span> · ÍTEMS: <span id="local-cant-txt">0</span>
       </div>
 
       <div class="row-actions">
-        <button type="button" class="btn btn-yellow" onclick="guardarPedidoLocal()">GUARDAR PEDIDO</button>
+        <button type="button" class="btn btn-yellow" id="btn-guardar-local" onclick="guardarPedidoLocal()">GUARDAR PEDIDO</button>
       </div>
     </div>
   </div>
@@ -1494,6 +1526,8 @@
     let audioCtx = null;
     let alertaSonidoActiva = localStorage.getItem('biggie_sound_enabled') !== '0';
     let localItemsDraft = [];
+    let guardandoLocal = false;
+    let ultimoVueltoTexto = '';
 
     function updateSoundButton() {
       const btn = document.getElementById('btn-sound-status');
@@ -1568,6 +1602,62 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function getTotalLocalDraft() {
+      return localItemsDraft.reduce((acc, it) => acc + Number(it.subtotal || 0), 0);
+    }
+
+    function getCantidadItemsDraft() {
+      return localItemsDraft.reduce((acc, it) => acc + Number(it.cantidad || 1), 0);
+    }
+
+    function setBilleteLocal(monto) {
+      const inp = document.getElementById('local-paga-con');
+      if (!inp) return;
+      inp.value = String(monto);
+      actualizarVueltoLocal();
+    }
+
+    function setBilleteExactoLocal() {
+      const inp = document.getElementById('local-paga-con');
+      if (!inp) return;
+      inp.value = String(getTotalLocalDraft());
+      actualizarVueltoLocal();
+    }
+
+    function actualizarVueltoLocal() {
+      const pago = document.getElementById('local-pago')?.value || 'EFECTIVO';
+      const box = document.getElementById('local-vuelto-box');
+      const txt = document.getElementById('local-vuelto-txt');
+      const inp = document.getElementById('local-paga-con');
+      if (!box || !txt || !inp) return;
+
+      if (pago !== 'EFECTIVO') {
+        box.style.display = 'none';
+        ultimoVueltoTexto = '';
+        return;
+      }
+      box.style.display = 'block';
+
+      const total = getTotalLocalDraft();
+      const pagaCon = Math.max(0, Number(inp.value || 0));
+      if (!pagaCon) {
+        txt.textContent = 'VUELTO: $0';
+        txt.style.color = 'var(--yellow)';
+        ultimoVueltoTexto = '';
+        return;
+      }
+      const diff = pagaCon - total;
+      if (diff < 0) {
+        txt.textContent = `FALTA: ${formatMoneyAR(Math.abs(diff))}`;
+        txt.style.color = 'var(--danger)';
+        ultimoVueltoTexto = '';
+      } else {
+        txt.textContent = `VUELTO: ${formatMoneyAR(diff)} (Paga con ${formatMoneyAR(pagaCon)})`;
+        txt.style.color = 'var(--yellow)';
+        ultimoVueltoTexto = `Paga con ${formatMoneyAR(pagaCon)} · Vuelto ${formatMoneyAR(diff)}`;
+      }
     }
 
     function getMaxPedidoIdEnPantalla() {
@@ -1699,11 +1789,20 @@
 
     function openPedidoLocalModal() {
       localItemsDraft = [];
+      guardandoLocal = false;
+      ultimoVueltoTexto = '';
+      const btn = document.getElementById('btn-guardar-local');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'GUARDAR PEDIDO';
+      }
       document.getElementById('local-cliente').value = '';
       document.getElementById('local-nota').value = '';
       document.getElementById('local-cant').value = '1';
+      document.getElementById('local-paga-con').value = '';
       document.querySelectorAll('.local-adic-chk').forEach(c => { c.checked = false; });
       renderLocalItemsDraft();
+      actualizarVueltoLocal();
       document.getElementById('modal-pedido-local').classList.add('open');
     }
 
@@ -1802,12 +1901,15 @@
     function renderLocalItemsDraft() {
       const box = document.getElementById('local-items-lista');
       const totalEl = document.getElementById('local-total-txt');
+      const cantEl = document.getElementById('local-cant-txt');
       const cat = getAdicionalesCatalogo();
       let total = 0;
 
       if (localItemsDraft.length === 0) {
         box.innerHTML = '<div style="font-family: var(--font-mono); color: #AAA;">Todavía no agregaste ítems.</div>';
         totalEl.textContent = '$0';
+        if (cantEl) cantEl.textContent = '0';
+        actualizarVueltoLocal();
         return;
       }
 
@@ -1844,18 +1946,33 @@
       }).join('');
 
       totalEl.textContent = formatMoneyAR(total);
+      if (cantEl) cantEl.textContent = String(getCantidadItemsDraft());
+      actualizarVueltoLocal();
     }
 
     async function guardarPedidoLocal() {
+      if (guardandoLocal) return;
       if (localItemsDraft.length === 0) {
         alert('Agregá al menos un producto al pedido local.');
         return;
       }
 
+      const btn = document.getElementById('btn-guardar-local');
+      guardandoLocal = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'GUARDANDO...';
+      }
+
+      const notaBase = document.getElementById('local-nota').value.trim();
+      const notaFinal = ultimoVueltoTexto
+        ? (notaBase ? `${notaBase} · ${ultimoVueltoTexto}` : ultimoVueltoTexto)
+        : notaBase;
+
       const payload = {
         cliente: document.getElementById('local-cliente').value.trim() || 'Mostrador',
         pago: document.getElementById('local-pago').value,
-        aclaraciones: document.getElementById('local-nota').value.trim(),
+        aclaraciones: notaFinal,
         items: localItemsDraft.map(it => ({
           producto_id: it.producto_id,
           cantidad: it.cantidad,
@@ -1863,37 +1980,56 @@
         }))
       };
 
-      const url = `/admin/pedido-local?fecha=${encodeURIComponent(FECHA_FILTRO_ACTUAL)}`;
-      const resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(payload)
-      });
+      try {
+        const url = `/admin/pedido-local?fecha=${encodeURIComponent(FECHA_FILTRO_ACTUAL)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
 
-      const data = await resp.json();
-      if (!resp.ok || !data.ok || !data.pedido) {
-        alert(data.error || 'No se pudo guardar el pedido local.');
-        return;
-      }
+        const data = await resp.json();
+        if (!resp.ok || !data.ok || !data.pedido) {
+          alert(data.error || 'No se pudo guardar el pedido local.');
+          guardandoLocal = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = 'GUARDAR PEDIDO';
+          }
+          return;
+        }
 
-      const ped = data.pedido;
-      const listaEl = document.getElementById('pedidos-lista');
-      const vacioMsg = document.getElementById('pedidos-vacio-msg');
-      if (vacioMsg) vacioMsg.style.display = 'none';
+        const ped = data.pedido;
+        const listaEl = document.getElementById('pedidos-lista');
+        const vacioMsg = document.getElementById('pedidos-vacio-msg');
+        if (vacioMsg) vacioMsg.style.display = 'none';
 
-      if (listaEl && !document.getElementById(`ped-card-${ped.id}`)) {
-        listaEl.prepend(buildPedidoCardElement(ped));
-      }
-      if (data.caja) {
-        actualizarCajaDom(data.caja);
-      }
+        if (listaEl && !document.getElementById(`ped-card-${ped.id}`)) {
+          listaEl.prepend(buildPedidoCardElement(ped));
+        }
+        if (data.caja) {
+          actualizarCajaDom(data.caja);
+        }
 
-      const debeImprimir = document.getElementById('local-imprimir').checked;
-      closePedidoLocalModal();
+        const debeImprimir = document.getElementById('local-imprimir').checked;
+        closePedidoLocalModal();
+        guardandoLocal = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'GUARDAR PEDIDO';
+        }
 
-      if (debeImprimir) {
-        printDobleTicket(String(ped.id));
+        if (debeImprimir) {
+          printDobleTicket(String(ped.id));
+        }
+      } catch (e) {
+        alert('Error de red al guardar el pedido local.');
+        guardandoLocal = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'GUARDAR PEDIDO';
+        }
       }
     }
 
@@ -1935,11 +2071,6 @@
       document.title = titulo;
 
       zone.innerHTML = `
-        <div class="logo-wrap">
-          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
-               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
-        </div>
         ${bodyHtml}
         <div class="center" style="margin-top: 10px;">.</div>
       `;
@@ -1948,6 +2079,21 @@
         window.print();
         document.title = tituloOriginal;
       }, 150);
+    }
+
+    function contarItemsDesdeDetalle(rawDetalle) {
+      const lines = String(rawDetalle || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      let total = 0;
+      lines.forEach(line => {
+        const clean = line.replace(/^-\s*/, '').trim();
+        const m = clean.match(/^(\d+)\s*[xX]/);
+        total += m ? parseInt(m[1], 10) : 1;
+      });
+      return Math.max(1, total);
     }
 
     function formatDetalleComandaHtml(rawDetalle) {
@@ -2039,11 +2185,18 @@
 
       const d = card.dataset;
       const detalleHtml = formatDetalleComandaHtml(detEl.textContent);
+      const cantItems = contarItemsDesdeDetalle(detEl.textContent);
 
       const html = `
+        <div class="logo-wrap">
+          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
+        </div>
         <div class="center tag-simple">COMANDA COCINA</div>
         <div class="center order-box-sm">ORDEN #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
-        <div class="meta-line"><strong>CLIENTE:</strong> ${escapeHtml(d.cliente)}</div>
+        <div class="cliente-big">${escapeHtml(d.cliente)}</div>
+        <div class="count-box">TOTAL ÍTEMS: ${cantItems}</div>
         <div class="meta-line"><strong>ENTREGA:</strong> ${escapeHtml(d.modalidad)}${d.zona ? ' (' + escapeHtml(d.zona) + ')' : ''}</div>
         ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${escapeHtml(d.direccion)}</div>` : ''}
         <div class="sep"></div>
@@ -2072,6 +2225,11 @@
       const totalFmt = '$' + totalNum.toLocaleString('es-AR');
 
       const html = `
+        <div class="logo-wrap">
+          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
+        </div>
         <div class="center tag-simple">TICKET DE PEDIDO</div>
         <div class="center order-box-sm">PEDIDO #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
         <div class="center meta-line">${escapeHtml(d.fecha)}</div>
@@ -2107,6 +2265,7 @@
       const d = card.dataset;
       const detalleComandaHtml = formatDetalleComandaHtml(detEl.textContent);
       const detalleClienteHtml = formatDetalleClienteHtml(detEl.textContent);
+      const cantItems = contarItemsDesdeDetalle(detEl.textContent);
 
       const envioNum = Number(d.envio || 0);
       const totalNum = Number(d.total || 0);
@@ -2118,6 +2277,11 @@
       const totalFmt = '$' + totalNum.toLocaleString('es-AR');
 
       const ticketClienteHtml = `
+        <div class="logo-wrap">
+          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
+        </div>
         <div class="center tag-simple">COPIA CLIENTE</div>
         <div class="center order-box-sm">PEDIDO #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
         <div class="cliente-big">${escapeHtml(d.cliente)}</div>
@@ -2141,14 +2305,10 @@
       `;
 
       const comandaLocalHtml = `
-        <div class="logo-wrap">
-          <img src="${LOGO_TICKET_URL}" alt="BIGGIE BURGERS"
-               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-          <div class="brand-fallback" style="display:none;">BIGGIE BURGERS</div>
-        </div>
-        <div class="center tag-simple">COPIA LOCAL / COCINA</div>
+        <div class="center tag-simple">COPIA LOCAL / LLAMAR POR NOMBRE</div>
         <div class="center order-box-sm">ORDEN #${escapeHtml(d.id)} · ${escapeHtml(d.hora)} HS</div>
         <div class="cliente-big">${escapeHtml(d.cliente)}</div>
+        <div class="count-box">TOTAL ÍTEMS: ${cantItems}</div>
         <div class="meta-line"><strong>ENTREGA:</strong> ${escapeHtml(d.modalidad)}${d.zona ? ' (' + escapeHtml(d.zona) + ')' : ''}</div>
         ${d.direccion ? `<div class="meta-line"><strong>DIR:</strong> ${escapeHtml(d.direccion)}</div>` : ''}
         <div class="sep"></div>
@@ -2156,6 +2316,7 @@
         ${d.aclaraciones ? `<div class="nota">NOTA: ${escapeHtml(d.aclaraciones)}</div>` : ''}
         <div class="sep"></div>
         <div class="meta-line"><strong>PAGO:</strong> ${escapeHtml(d.pago)} · <strong>${totalFmt}</strong></div>
+        <div class="meta-line">[ ] CONTROL BOLSAS &nbsp; [ ] ENTREGADO</div>
       `;
 
       const htmlFinal = `
