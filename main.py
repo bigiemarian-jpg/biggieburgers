@@ -57,6 +57,19 @@ class PedidoIn(BaseModel):
     total: int = 0
 
 
+class ItemLocalIn(BaseModel):
+    producto_id: int
+    cantidad: int = 1
+    adicionales_ids: list[int] = []
+
+
+class PedidoLocalIn(BaseModel):
+    cliente: str = "Mostrador"
+    pago: str = "EFECTIVO"
+    aclaraciones: str = ""
+    items: list[ItemLocalIn]
+
+
 def get_db():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -191,7 +204,6 @@ def init_db():
         sec_map = {row["slug"]: row["id"] for row in cur.fetchall()}
 
         productos_seed = [
-            # HAMBURGUESAS
             (sec_map["hamburguesas"], "La Big Mack", "Doble carne, salsa Big, cheddar, lechuga, pepinillo.", "$11.000", "", 1, 1),
             (sec_map["hamburguesas"], "Burger Doble", "Doble carne, doble cheddar, doble bacon.", "$9.500", "", 1, 2),
             (sec_map["hamburguesas"], "Biggie Especial", "Doble carne, cheddar, panceta, cebolla crispy, barbacoa, huevo.", "$10.500", "", 1, 3),
@@ -202,13 +214,9 @@ def init_db():
             (sec_map["hamburguesas"], "Biggie Tasty", "Doble carne, cheddar, panceta, lechuga, tomate, cebolla, salsa Tasty.", "$10.500", "", 1, 8),
             (sec_map["hamburguesas"], "Cheese Burger Simple", "Carne smash, doble cheddar.", "$8.500", "SIMPLE", 1, 9),
             (sec_map["hamburguesas"], "Cheese Burger Doble", "Doble carne, doble cheddar.", "$9.500", "DOBLE", 1, 10),
-
-            # SÁNDWICHES
             (sec_map["sandwiches"], "Sándwich de Tapa de Asado a la Cacerola", "Para compartir. Con provolone y cebolla caramelizada o cheddar · bañado en su caldito de cocción · incluye guarnición de papas.", "$15.000", "NUEVO", 1, 1),
             (sec_map["sandwiches"], "Sándwich de Milanesa", "Lechuga y tomate.", "$9.500", "", 1, 2),
             (sec_map["sandwiches"], "Sándwich de Milanesa Especial", "Jamón, queso, lechuga, tomate y huevo.", "$11.000", "", 1, 3),
-
-            # PORCIONES DE PAPAS
             (sec_map["papas"], "Papas Clásicas", "Porción de papas fritas crocantes.", "$5.000", "", 1, 1),
             (sec_map["papas"], "Papas con Cheddar", "Porción de papas fritas bañadas en salsa cheddar.", "$6.500", "", 1, 2),
             (sec_map["papas"], "Papas con Cheddar y Bacon", "Porción de papas fritas con cheddar fundido y bacon crocante.", "$7.500", "", 1, 3),
@@ -244,6 +252,11 @@ def init_db():
 
 
 init_db()
+
+
+def _parse_precio_ars(precio_str: str) -> int:
+    digits = "".join(c for c in str(precio_str or "") if c.isdigit())
+    return int(digits) if digits else 0
 
 
 def build_social_links(cfg: dict) -> dict:
@@ -528,6 +541,102 @@ def admin_dashboard(request: Request, ok: Optional[str] = None, fecha: Optional[
             "ok": ok
         }
     )
+
+
+@app.post("/admin/pedido-local", dependencies=[Depends(check_auth)])
+def crear_pedido_local(payload: PedidoLocalIn, fecha: Optional[str] = None):
+    if not payload.items:
+        return JSONResponse({"ok": False, "error": "Agregá al menos un ítem."}, status_code=400)
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    adic_rows = cur.execute("SELECT id, nombre, precio, tipo FROM adicionales").fetchall()
+    adic_map = {r["id"]: dict(r) for r in adic_rows}
+
+    lineas_detalle = []
+    subtotal = 0
+
+    for item in payload.items:
+        cant = max(1, int(item.cantidad or 1))
+        prod = cur.execute(
+            "SELECT id, nombre, precio FROM productos WHERE id = ?",
+            (item.producto_id,)
+        ).fetchone()
+        if not prod:
+            conn.close()
+            return JSONResponse({"ok": False, "error": f"Producto {item.producto_id} no encontrado."}, status_code=404)
+
+        precio_base = _parse_precio_ars(prod["precio"])
+        extras_txt = []
+        extras_unit = 0
+
+        for aid in (item.adicionales_ids or []):
+            ad = adic_map.get(aid)
+            if not ad:
+                continue
+            if ad["tipo"] == "QUITAR":
+                extras_txt.append(f"- {ad['nombre']}")
+            else:
+                p_ad = int(ad["precio"] or 0)
+                extras_unit += p_ad
+                extras_txt.append(f"+ {ad['nombre']}")
+
+        precio_item_total = (precio_base + extras_unit) * cant
+        subtotal += precio_item_total
+
+        mods_part = f" [{', '.join(extras_txt)}]" if extras_txt else ""
+        precio_fmt = f"${precio_item_total:,}".replace(",", ".")
+        lineas_detalle.append(f"- {cant}x {prod['nombre']}{mods_part} ({precio_fmt})")
+
+    ahora = ahora_ar()
+    fecha_str = ahora.strftime("%Y-%m-%d")
+    hora_str = ahora.strftime("%H:%M")
+    cliente_txt = (payload.cliente or "").strip() or "Mostrador"
+    pago_txt = (payload.pago or "EFECTIVO").strip().upper()
+    detalle_txt = "\n".join(lineas_detalle)
+
+    cur.execute(
+        """INSERT INTO pedidos
+           (fecha, hora, cliente, modalidad, zona, direccion, pago, aclaraciones, detalle, subtotal, envio, total, estado)
+           VALUES (?, ?, ?, 'LOCAL / RETIRO', '', '', ?, ?, ?, ?, 0, ?, 'PENDIENTE')""",
+        (
+            fecha_str,
+            hora_str,
+            cliente_txt,
+            pago_txt,
+            (payload.aclaraciones or "").strip(),
+            detalle_txt,
+            subtotal,
+            subtotal,
+        )
+    )
+    pedido_id = cur.lastrowid
+    conn.commit()
+
+    row = cur.execute("SELECT * FROM pedidos WHERE id = ?", (pedido_id,)).fetchone()
+    pedido_dict = dict(row) if row else {}
+
+    fecha_filtro = fecha.strip() if fecha else fecha_str
+    if fecha_filtro == "TODOS":
+        validos = conn.execute("SELECT * FROM pedidos WHERE estado != 'CANCELADO'").fetchall()
+    else:
+        validos = conn.execute(
+            "SELECT * FROM pedidos WHERE fecha = ? AND estado != 'CANCELADO'",
+            (fecha_filtro,)
+        ).fetchall()
+
+    validos_list = [dict(p) for p in validos]
+    caja = {
+        "cantidad": len(validos_list),
+        "total": sum(p["total"] for p in validos_list),
+        "efectivo": sum(p["total"] for p in validos_list if "EFECTIVO" in p["pago"].upper()),
+        "transferencia": sum(p["total"] for p in validos_list if "TRANSFERENCIA" in p["pago"].upper()),
+        "envios": sum(p["envio"] for p in validos_list),
+    }
+    conn.close()
+
+    return JSONResponse({"ok": True, "pedido": pedido_dict, "caja": caja})
 
 
 @app.post("/admin/pedidos/{pedido_id}/estado", dependencies=[Depends(check_auth)])

@@ -505,6 +505,44 @@
       margin: 60px auto;
     }
 
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 120;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 3px solid var(--yellow);
+      padding: 18px;
+      margin-top: 24px;
+    }
+
+    .local-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid #444;
+      background: var(--bg);
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+    }
+
     #print-ticket-zone {
       display: none;
     }
@@ -685,11 +723,14 @@
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">PEDIDOS Y CAJA</h2>
-          <form method="get" action="/admin" style="display: flex; gap: 8px; align-items: center;">
-            <input type="date" name="fecha" value="{{ fecha_filtro if fecha_filtro != 'TODOS' else '' }}" style="width: auto;">
-            <button type="submit" class="btn btn-yellow">FILTRAR</button>
-            <a href="/admin?fecha=TODOS" class="btn btn-outline">TODOS</a>
-          </form>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" class="btn btn-yellow" onclick="openPedidoLocalModal()">+ PEDIDO LOCAL</button>
+            <form method="get" action="/admin" style="display: flex; gap: 8px; align-items: center;">
+              <input type="date" name="fecha" value="{{ fecha_filtro if fecha_filtro != 'TODOS' else '' }}" style="width: auto;">
+              <button type="submit" class="btn btn-outline">FILTRAR</button>
+              <a href="/admin?fecha=TODOS" class="btn btn-outline">TODOS</a>
+            </form>
+          </div>
         </div>
 
         <div class="caja-grid">
@@ -1213,11 +1254,11 @@
             </div>
             <div class="field">
               <label>INSTAGRAM (@USUARIO)</label>
-              <input type="text" name="instagram_usuario" value="{{ cfg.instagram_usuario }}" placeholder="@biggieburgers">
+              <input type="text" name="instagram_usuario" value="{{ cfg.instagram_usuario }}" placeholder="@biggiebugers">
             </div>
             <div class="field">
               <label>TIKTOK (@USUARIO OPCIONAL)</label>
-              <input type="text" name="tiktok_usuario" value="{{ cfg.tiktok_usuario }}" placeholder="@biggieburgers">
+              <input type="text" name="tiktok_usuario" value="{{ cfg.tiktok_usuario }}" placeholder="@biggiebugers">
             </div>
             <div class="field">
               <label>DIRECCIÓN DEL LOCAL</label>
@@ -1309,6 +1350,88 @@
 
   </main>
 
+  <div id="modal-pedido-local" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-box">
+      <div class="card-header">
+        <h2 class="card-title">NUEVO PEDIDO LOCAL</h2>
+        <button type="button" class="btn btn-outline" onclick="closePedidoLocalModal()">CERRAR</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="local-cliente">CLIENTE (OPCIONAL)</label>
+          <input type="text" id="local-cliente" placeholder="Mostrador">
+        </div>
+        <div class="field">
+          <label for="local-pago">MEDIO DE PAGO</label>
+          <select id="local-pago">
+            <option value="EFECTIVO">EFECTIVO</option>
+            <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="local-prod-select">PRODUCTO</label>
+          <select id="local-prod-select">
+            {% for s in secciones %}
+              {% for p in s.productos %}
+                {% if p.activo == 1 %}
+                  <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio }}">
+                    {{ p.nombre }} ({{ p.precio }})
+                  </option>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="local-cant">CANTIDAD</label>
+          <input type="number" id="local-cant" value="1" min="1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ADICIONALES / QUITAR</label>
+        <div class="sec-checks" id="local-adicionales-box">
+          {% for a in adicionales %}
+            {% if a.activo == 1 %}
+              <label class="sec-check-item">
+                <input type="checkbox" class="local-adic-chk" value="{{ a.id }}" data-tipo="{{ a.tipo }}" data-nombre="{{ a.nombre }}" data-precio="{{ a.precio }}">
+                {% if a.tipo == 'QUITAR' %}Sin {{ a.nombre|replace('Sin ', '') }}{% else %}{{ a.nombre }} (+${{ a.precio }}){% endif %}
+              </label>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="row-actions" style="margin-bottom: 14px;">
+        <button type="button" class="btn btn-outline" onclick="agregarItemLocal()">+ AGREGAR AL PEDIDO</button>
+      </div>
+
+      <div id="local-items-lista" style="margin-bottom: 12px;"></div>
+
+      <div class="field">
+        <label for="local-nota">NOTA / ACLARACIONES</label>
+        <input type="text" id="local-nota" placeholder="Ej: bien cocida, sin cheddar">
+      </div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="local-imprimir" checked>
+        <label for="local-imprimir" style="color: var(--white);">IMPRIMIR COMANDA EN POS-58 AL GUARDAR</label>
+      </div>
+
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; color: var(--yellow); margin: 10px 0;">
+        TOTAL LOCAL: <span id="local-total-txt">$0</span>
+      </div>
+
+      <div class="row-actions">
+        <button type="button" class="btn btn-yellow" onclick="guardarPedidoLocal()">GUARDAR PEDIDO</button>
+      </div>
+    </div>
+  </div>
+
   <div id="print-ticket-zone" aria-hidden="true"></div>
 
   <script>
@@ -1320,6 +1443,7 @@
 
     let audioCtx = null;
     let alertaSonidoActiva = localStorage.getItem('biggie_sound_enabled') !== '0';
+    let localItemsDraft = [];
 
     function updateSoundButton() {
       const btn = document.getElementById('btn-sound-status');
@@ -1381,6 +1505,11 @@
     function formatMoneyAR(num) {
       const n = Number(num || 0);
       return '$' + n.toLocaleString('es-AR');
+    }
+
+    function parsePrecioArsJs(str) {
+      const digits = String(str || '').replace(/\D+/g, '');
+      return digits ? parseInt(digits, 10) : 0;
     }
 
     function escapeHtml(str) {
@@ -1515,6 +1644,144 @@
           }
         }
       } catch (e) {}
+    }
+
+    function openPedidoLocalModal() {
+      localItemsDraft = [];
+      document.getElementById('local-cliente').value = '';
+      document.getElementById('local-nota').value = '';
+      document.getElementById('local-cant').value = '1';
+      document.querySelectorAll('.local-adic-chk').forEach(c => { c.checked = false; });
+      renderLocalItemsDraft();
+      document.getElementById('modal-pedido-local').classList.add('open');
+    }
+
+    function closePedidoLocalModal() {
+      document.getElementById('modal-pedido-local').classList.remove('open');
+    }
+
+    function agregarItemLocal() {
+      const sel = document.getElementById('local-prod-select');
+      const opt = sel.options[sel.selectedIndex];
+      if (!opt) return;
+
+      const prodId = parseInt(opt.value, 10);
+      const nombre = opt.dataset.nombre || opt.textContent;
+      const precioBase = parsePrecioArsJs(opt.dataset.precio);
+      const cant = Math.max(1, parseInt(document.getElementById('local-cant').value || '1', 10));
+
+      const adicIds = [];
+      const adicLabels = [];
+      let extrasUnit = 0;
+
+      document.querySelectorAll('.local-adic-chk:checked').forEach(chk => {
+        const id = parseInt(chk.value, 10);
+        const tipo = chk.dataset.tipo;
+        const nom = chk.dataset.nombre;
+        const pr = parseInt(chk.dataset.precio || '0', 10);
+        adicIds.push(id);
+        if (tipo === 'QUITAR') {
+          adicLabels.push(`- ${nom}`);
+        } else {
+          extrasUnit += pr;
+          adicLabels.push(`+ ${nom}`);
+        }
+      });
+
+      const subtotalItem = (precioBase + extrasUnit) * cant;
+      localItemsDraft.push({
+        producto_id: prodId,
+        nombre,
+        cantidad: cant,
+        adicionales_ids: adicIds,
+        adicLabels,
+        subtotal: subtotalItem
+      });
+
+      document.querySelectorAll('.local-adic-chk').forEach(c => { c.checked = false; });
+      document.getElementById('local-cant').value = '1';
+      renderLocalItemsDraft();
+    }
+
+    function quitarItemLocal(idx) {
+      localItemsDraft.splice(idx, 1);
+      renderLocalItemsDraft();
+    }
+
+    function renderLocalItemsDraft() {
+      const box = document.getElementById('local-items-lista');
+      const totalEl = document.getElementById('local-total-txt');
+      let total = 0;
+
+      if (localItemsDraft.length === 0) {
+        box.innerHTML = '<div style="font-family: var(--font-mono); color: #AAA;">Todavía no agregaste ítems.</div>';
+        totalEl.textContent = '$0';
+        return;
+      }
+
+      box.innerHTML = localItemsDraft.map((it, idx) => {
+        total += it.subtotal;
+        const mods = it.adicLabels.length ? ` [${it.adicLabels.join(', ')}]` : '';
+        return `
+          <div class="local-item-row">
+            <div>${it.cantidad}x ${escapeHtml(it.nombre)}${escapeHtml(mods)} — ${formatMoneyAR(it.subtotal)}</div>
+            <button type="button" class="btn btn-danger" style="min-height: 34px; padding: 4px 10px;" onclick="quitarItemLocal(${idx})">X</button>
+          </div>
+        `;
+      }).join('');
+
+      totalEl.textContent = formatMoneyAR(total);
+    }
+
+    async function guardarPedidoLocal() {
+      if (localItemsDraft.length === 0) {
+        alert('Agregá al menos un producto al pedido local.');
+        return;
+      }
+
+      const payload = {
+        cliente: document.getElementById('local-cliente').value.trim() || 'Mostrador',
+        pago: document.getElementById('local-pago').value,
+        aclaraciones: document.getElementById('local-nota').value.trim(),
+        items: localItemsDraft.map(it => ({
+          producto_id: it.producto_id,
+          cantidad: it.cantidad,
+          adicionales_ids: it.adicionales_ids
+        }))
+      };
+
+      const url = `/admin/pedido-local?fecha=${encodeURIComponent(FECHA_FILTRO_ACTUAL)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+
+      const data = await resp.json();
+      if (!resp.ok || !data.ok || !data.pedido) {
+        alert(data.error || 'No se pudo guardar el pedido local.');
+        return;
+      }
+
+      const ped = data.pedido;
+      const listaEl = document.getElementById('pedidos-lista');
+      const vacioMsg = document.getElementById('pedidos-vacio-msg');
+      if (vacioMsg) vacioMsg.style.display = 'none';
+
+      if (listaEl && !document.getElementById(`ped-card-${ped.id}`)) {
+        listaEl.prepend(buildPedidoCardElement(ped));
+      }
+      if (data.caja) {
+        actualizarCajaDom(data.caja);
+      }
+
+      const debeImprimir = document.getElementById('local-imprimir').checked;
+      closePedidoLocalModal();
+
+      if (debeImprimir) {
+        printComanda(String(ped.id));
+      }
     }
 
     function switchTab(tabId) {
